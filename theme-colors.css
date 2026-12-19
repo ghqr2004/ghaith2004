@@ -1,0 +1,93 @@
+/* =========================================================
+   Cybersecurity Awareness Portal — Cohesive Black/Dark Theme
+   Default: Obsidian Black & Cyber Cyan/Emerald Palette
+   ========================================================= */
+
+:root,
+[data-theme="dark"] {
+  /* Core Black / Dark Surfaces */
+  --bg-body: #05070b;
+  --bg-body-gradient: radial-gradient(circle at 18% 12%, rgba(14, 165, 233, 0.10), transparent 42%),
+                      radial-gradient(circle at 82% 8%, rgba(16, 185, 129, 0.08), transparent 38%),
+                      #05070b;
+  --bg-surface: #0b0f17;
+  --bg-surface-elevated: #111827;
+  --bg-surface-hover: #162033;
+  --bg-navbar: rgba(5, 7, 11, 0.88);
+  --bg-hero: linear-gradient(135deg, #070b14 0%, #0d1526 55%, #07131d 100%);
+  --bg-input: #080c14;
+  --bg-subtle: rgba(255, 255, 255, 0.035);
+
+  /* Brand & Accent Colors (Cohesive Cyber Palette) */
+  --primary-color: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --primary-glow: rgba(56, 189, 248, 0.22);
+  --secondary-color: #10b981;
+  --accent-color: #818cf8;
+  --danger-color: #f87171;
+  --warning-color: #fbbf24;
+  --success-color: #34d399;
+
+  /* Typography */
+  --heading-color: #f8fafc;
+  --text-color: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-on-primary: #04101c;
+
+  /* Borders & Shadows */
+  --border-color: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.35);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.62);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.78);
+
+  /* Badges & Pills */
+  --badge-bg: rgba(56, 189, 248, 0.12);
+  --badge-border: rgba(56, 189, 248, 0.28);
+  --owner-bg: linear-gradient(135deg, #f59e0b, #d97706);
+  --owner-text: #0b0f17;
+  --overlay-bg: rgba(2, 4, 9, 0.88);
+  --chat-self-bg: rgba(14, 165, 233, 0.18);
+  --chat-other-bg: #131c2e;
+}
+
+/* Optional Light Mode (only if user explicitly switches to Light) */
+[data-theme="light"] {
+  --bg-body: #f1f5f9;
+  --bg-body-gradient: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f8fafc;
+  --bg-surface-hover: #f1f5f9;
+  --bg-navbar: rgba(255, 255, 255, 0.92);
+  --bg-hero: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f2942 100%);
+  --bg-input: #ffffff;
+  --bg-subtle: rgba(15, 23, 42, 0.04);
+
+  --primary-color: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-glow: rgba(2, 132, 199, 0.18);
+  --secondary-color: #059669;
+  --accent-color: #4f46e5;
+  --danger-color: #dc2626;
+  --warning-color: #d97706;
+  --success-color: #059669;
+
+  --heading-color: #0f172a;
+  --text-color: #1e293b;
+  --text-muted: #64748b;
+  --text-on-primary: #ffffff;
+
+  --border-color: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(2, 132, 199, 0.35);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
+  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.14);
+
+  --badge-bg: rgba(2, 132, 199, 0.10);
+  --badge-border: rgba(2, 132, 199, 0.24);
+  --owner-bg: linear-gradient(135deg, #f59e0b, #b45309);
+  --owner-text: #ffffff;
+  --overlay-bg: rgba(15, 23, 42, 0.72);
+  --chat-self-bg: rgba(2, 132, 199, 0.12);
+  --chat-other-bg: #f1f5f9;
+}

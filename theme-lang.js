@@ -1,0 +1,66 @@
+window.PortalThemeLang = (function () {
+  function getResolvedLang() {
+    var pref = localStorage.getItem('portal_lang') || 'auto';
+    if (pref === 'auto') {
+      return (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en';
+    }
+    return pref === 'ar' ? 'ar' : 'en';
+  }
+
+  function applyTheme(option) {
+    localStorage.setItem('portal_theme', option);
+    var resolved = option;
+    if (option === 'system') {
+      resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.querySelectorAll('.theme-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-theme-option') === option);
+    });
+  }
+
+  function applyLang(option) {
+    localStorage.setItem('portal_lang', option);
+    var lang = getResolvedLang();
+    document.documentElement.setAttribute('lang', lang);
+    document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+    var dict = (window.PORTAL_I18N && window.PORTAL_I18N[lang]) || window.PORTAL_I18N.en;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-placeholder');
+      if (dict[key]) el.setAttribute('placeholder', dict[key]);
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-lang-option') === option);
+    });
+
+    window.dispatchEvent(new CustomEvent('portal:langChanged', { detail: { lang: lang } }));
+  }
+
+  function init() {
+    var savedTheme = localStorage.getItem('portal_theme') || 'dark';
+    var savedLang = localStorage.getItem('portal_lang') || 'auto';
+
+    document.querySelectorAll('.theme-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyTheme(btn.getAttribute('data-theme-option'));
+      });
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyLang(btn.getAttribute('data-lang-option'));
+      });
+    });
+
+    applyTheme(savedTheme);
+    applyLang(savedLang);
+  }
+
+  return { init: init, getLang: getResolvedLang, applyTheme: applyTheme, applyLang: applyLang };
+})();
