@@ -194,6 +194,12 @@
       </button>
     </div>
 
+    <!-- Global User Notification Banner: Owner Contact Request Status -->
+    <div id="globalOwnerRequestBanner" class="privacy-lock-banner" style="display: none; margin-bottom: 18px; border-width: 1px;">
+      <div id="globalOwnerRequestText" class="privacy-lock-text" style="font-weight: 600;"></div>
+      <button type="button" id="globalOpenOwnerChatBtn" class="btn-primary" style="display: none; padding: 7px 14px; font-size: 0.84rem;">💬 فتح المحادثة</button>
+    </div>
+
     <!-- Entry Area: Independent Pages Directory -->
     <section id="portal-entry-locations" class="card">
       <div class="section-header">
@@ -538,6 +544,7 @@
           <span id="currentMyUsernameBadge" class="entropy-badge" style="font-weight: 700; color: var(--primary-color); font-size: 0.9rem;">@user</span>
           <input type="text" id="targetPeerUsernameInput" dir="ltr" data-i18n-placeholder="p2p_target_ph" placeholder="Enter recipient @username to start chatting..." required>
           <button type="submit" class="btn-primary" style="padding: 10px 18px; font-size: 0.9rem;" data-i18n="p2p_start_btn">💬 Connect by @username</button>
+          <button type="button" id="quickRequestOwnerBtn" class="btn-reset" style="display: none; padding: 10px 14px; font-size: 0.86rem;">📩 طلب التواصل مع المالك</button>
         </form>
         <div id="p2pLookupFeedback" style="font-size: 0.85rem; margin-bottom: 12px; display: none;"></div>
 
@@ -715,7 +722,7 @@
   <script src="navigation.js?v=20261222"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261222"></script>
-  <script src="chat-p2p.js?v=20261222c"></script>
+  <script src="chat-p2p.js?v=20261222d"></script>
   <script src="ai-assistant.js?v=20261222"></script>
   <script src="main.js"></script>
 </body>

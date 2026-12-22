@@ -21,12 +21,16 @@ window.PortalChatP2P = (function () {
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(function () {
       var sess = window.PortalAuth ? window.PortalAuth.getSession() : null;
-      if (!sess || !isCommunityVisible() || document.hidden) return;
+      if (!sess || document.hidden) return;
       if (sess.isOwner) {
-        renderOwnerDashboard();
+        if (isCommunityVisible()) renderOwnerDashboard();
       } else {
-        renderMemberThreads();
-        if (activeConvId) renderMemberMessages(sess.username);
+        // Keep the user's Owner-request notification live even outside the chat tab
+        renderMyOwnerRequestStatus();
+        if (isCommunityVisible()) {
+          renderMemberThreads();
+          if (activeConvId) renderMemberMessages(sess.username);
+        }
       }
     }, 5000);
   }
@@ -69,6 +73,8 @@ window.PortalChatP2P = (function () {
     if (!sess) return;
 
     if (sess.isOwner) {
+      var gBanner = document.getElementById('globalOwnerRequestBanner');
+      if (gBanner) gBanner.style.display = 'none';
       if (memberView) memberView.style.display = 'none';
       if (ownerView) ownerView.style.display = 'block';
       await renderOwnerDashboard();
@@ -85,40 +91,82 @@ window.PortalChatP2P = (function () {
   function isApprovedStatus(s) { return s === 2 || s === 'Approved'; }
   function isRejectedStatus(s) { return s === 3 || s === 'Rejected'; }
 
+  var approvedOwnerConvId = null;
+
   async function renderMyOwnerRequestStatus() {
     var box = document.getElementById('ownerRequestStatusBox');
     var txt = document.getElementById('ownerRequestStatusText');
     var form = document.getElementById('ownerContactRequestForm');
-    if (!box || !txt) return;
+    var gBanner = document.getElementById('globalOwnerRequestBanner');
+    var gText = document.getElementById('globalOwnerRequestText');
+    var gBtn = document.getElementById('globalOpenOwnerChatBtn');
+    var quickBtn = document.getElementById('quickRequestOwnerBtn');
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+
+    var sess = window.PortalAuth ? window.PortalAuth.getSession() : null;
+    if (!sess || sess.isOwner) {
+      if (gBanner) gBanner.style.display = 'none';
+      if (box) box.style.display = 'none';
+      if (quickBtn) quickBtn.style.display = 'none';
+      return;
+    }
 
     try {
       var req = await window.PortalApi.get('/conversations/my-owner-request');
+      approvedOwnerConvId = (req && req.conversationId) || null;
+
       if (!req) {
-        box.style.display = 'none';
+        if (box) box.style.display = 'none';
+        if (gBanner) gBanner.style.display = 'none';
+        if (quickBtn) {
+          quickBtn.style.display = 'inline-flex';
+          quickBtn.textContent = isAr ? '📩 طلب التواصل مع المالك' : '📩 Request Owner Chat';
+        }
         return;
       }
-      box.style.display = 'flex';
-      if (isPendingStatus(req.status)) {
-        box.style.borderColor = 'var(--warning-color)';
-        txt.textContent = isAr
-          ? '⏳ طلب التواصل مع المالك قيد الانتظار. لا يمكنك بدء المحادثة حتى يوافق المالك.'
-          : '⏳ Your request to contact the Site Owner is pending approval. Chat will open once approved.';
-        if (form) form.style.display = 'none';
-      } else if (isApprovedStatus(req.status)) {
-        box.style.borderColor = 'var(--success-color)';
-        txt.textContent = isAr
-          ? '✅ تمت موافقة المالك على طلب التواصل! المحادثة المباشرة مفتوحة الآن في قائمة محادثاتك.'
-          : '✅ Your contact request was approved! Direct chat with the Site Owner is now open in your threads.';
-        if (form) form.style.display = 'none';
-      } else if (isRejectedStatus(req.status)) {
-        box.style.borderColor = 'var(--danger-color)';
-        txt.textContent = isAr
-          ? '❌ تم رفض طلب التواصل السابق مع المالك. يمكنك إرسال طلب جديد مع توضيح السبب.'
-          : '❌ Your previous contact request was rejected. You may submit a new request if needed.';
+
+      if (box) box.style.display = 'flex';
+      if (gBanner) gBanner.style.display = 'flex';
+      if (gBtn) {
+        gBtn.style.display = isApprovedStatus(req.status) ? 'inline-flex' : 'none';
+        gBtn.textContent = isAr ? '💬 فتح المحادثة الآن' : '💬 Open Chat Now';
       }
+
+      var color = 'var(--warning-color)';
+      var message = '';
+
+      if (isPendingStatus(req.status)) {
+        color = 'var(--warning-color)';
+        message = isAr
+          ? '⏳ تم استلام طلب المراسلة مع المالك بنجاح — بانتظار موافقة المالك لفتح المحادثة.'
+          : '⏳ Your request to message the Site Owner was received — awaiting approval to open the chat.';
+        if (form) form.style.display = 'none';
+        if (quickBtn) quickBtn.style.display = 'none';
+      } else if (isApprovedStatus(req.status)) {
+        color = 'var(--success-color)';
+        message = isAr
+          ? '✅ وصلت موافقة المالك على طلب المراسلة! المحادثة المباشرة مفتوحة الآن.'
+          : '✅ The Site Owner approved your contact request! Direct chat is now open.';
+        if (form) form.style.display = 'none';
+        if (quickBtn) quickBtn.style.display = 'none';
+      } else if (isRejectedStatus(req.status)) {
+        color = 'var(--danger-color)';
+        message = isAr
+          ? '❌ تم رفض طلب المراسلة السابق مع المالك. يمكنك إرسال طلب جديد مع توضيح السبب.'
+          : '❌ Your previous contact request was rejected. You may submit a new request with a clearer reason.';
+        if (quickBtn) {
+          quickBtn.style.display = 'inline-flex';
+          quickBtn.textContent = isAr ? '📩 إعادة طلب التواصل مع المالك' : '📩 Request Owner Chat Again';
+        }
+      }
+
+      if (box) box.style.borderColor = color;
+      if (txt) txt.textContent = message;
+      if (gBanner) gBanner.style.borderColor = color;
+      if (gText) gText.textContent = message;
     } catch (e) {
-      box.style.display = 'none';
+      if (box) box.style.display = 'none';
+      if (gBanner) gBanner.style.display = 'none';
     }
   }
 
@@ -379,6 +427,25 @@ window.PortalChatP2P = (function () {
             fb.textContent = err.message;
           }
         }
+      });
+    }
+
+    var quickReqBtn = document.getElementById('quickRequestOwnerBtn');
+    if (quickReqBtn && ownerReqForm) {
+      quickReqBtn.addEventListener('click', function () {
+        ownerReqForm.style.display = ownerReqForm.style.display === 'none' ? 'flex' : 'none';
+      });
+    }
+
+    var gOpenBtn = document.getElementById('globalOpenOwnerChatBtn');
+    if (gOpenBtn) {
+      gOpenBtn.addEventListener('click', async function () {
+        if (window.PortalNavigation) window.PortalNavigation.openLocation('community');
+        if (approvedOwnerConvId) {
+          activeConvId = approvedOwnerConvId;
+          activePeer = '@owner';
+        }
+        await render();
       });
     }
 
