@@ -683,6 +683,10 @@
   </footer>
 
   <!-- Modular Application Scripts (Loaded in Dependency Order from Root Folder) -->
+  <script>
+    // After deploying the backend on Render, replace null with: 'https://YOUR-SERVICE.onrender.com/api/v1'
+    window.PORTAL_API_BASE = window.PORTAL_API_BASE || 'http://localhost:5080/api/v1';
+  </script>
   <script src="i18n-data.js"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js"></script>

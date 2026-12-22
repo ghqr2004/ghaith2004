@@ -1,0 +1,33 @@
+# Render.com Blueprint — Deploys CyberPortal ASP.NET Core 8 API (Free HTTPS)
+# Secrets (ConnectionStrings__DefaultConnection) are entered privately in Render Dashboard — NEVER in Git!
+
+services:
+  - type: web
+    name: cyberportal-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Swagger__Enabled
+        value: "true"
+      - key: Auth__DemoOtpEnabled
+        value: "true"
+      - key: Jwt__Issuer
+        value: CyberPortal.Api
+      - key: Jwt__Audience
+        value: CyberPortal.Client
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: Cors__AllowedOrigins__0
+        value: https://ghqr2004.github.io
+      - key: Cors__AllowedOrigins__1
+        value: http://localhost:5500
+      - key: Cors__AllowedOrigins__2
+        value: http://127.0.0.1:5500
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
