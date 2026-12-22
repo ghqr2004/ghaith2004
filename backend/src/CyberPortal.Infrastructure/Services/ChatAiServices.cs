@@ -1,3 +1,6 @@
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using CyberPortal.Application.ChatAi;
 using CyberPortal.Application.Common;
 using CyberPortal.Application.Common.Interfaces;
@@ -8,6 +11,8 @@ using CyberPortal.Domain.Entities.Chat;
 using CyberPortal.Domain.Enums;
 using CyberPortal.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace CyberPortal.Infrastructure.Services;
 
@@ -395,8 +400,31 @@ public sealed class ConversationService(
 
 public sealed class AiAssistantService(
     AppDbContext db,
-    IAuditLogger auditLogger) : IAiAssistantService
+    IAuditLogger auditLogger,
+    IConfiguration configuration,
+    ILogger<AiAssistantService> logger) : IAiAssistantService
 {
+    private static readonly HttpClient SharedHttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private const string SystemInstruction = """
+        You are Cyber AI, the friendly, brilliant bilingual (Arabic & English) assistant inside the
+        "Cybersecurity Awareness & Digital Protection Checklist Portal for University Students"
+        (Graduation Project — Computer Science, 2026/2027, Team: Ghaith Ibrahim Al-Qurashi, Leen Ahmad Al-Zoghoul,
+        Mahmoud Badr Al-Freihat; Supervisor: Dr. Ahmed Al-Jarrah).
+
+        Portal pages you know well:
+        1. Password Analyzer (100% client-side zero-knowledge; raw passwords NEVER leave the browser; users can optionally save anonymized entropy metrics).
+        2. Paginated Security Checklists (3 pages: University Email, Smartphone/Wi-Fi, Social Media Privacy).
+        3. Phishing Tutorials & FAQ Hub (searchable, filterable bilingual guides).
+        4. Quick 5-Question Self-Assessment Quiz (server-side graded; answers hidden before submit).
+        5. Direct Chat (@username) — open instantly between regular logged-in users; ONLY contacting the Site Owner (@owner) requires a Contact Request and Owner approval.
+        6. Cyber AI Assistant (you!).
+
+        Behavior & Scope Rules:
+        - Respond in the SAME language the user writes in (Arabic if Arabic, English if English). Keep answers clear, structured, friendly, and concise (use short bullet points when helpful).
+        - Answer freely and conversationally about greetings, cybersecurity, digital privacy, passwords, phishing, 2FA, malware/ransomware, social media safety, safe university studying, general tech/IT/CS help, and how to use this portal.
+        - STRICT SAFETY: Refuse to provide hacking instructions, exploit payloads, credential theft, malware creation, or illegal guidance. Pivot politely to defensive protection.
+        - If a question is completely unrelated to cybersecurity, tech, university life, or this portal (e.g., cooking recipes, sports betting), answer politely in one short line that you are focused on cybersecurity, digital safety, university tech help, and this portal, and invite a related question.
+        """;
     public async Task<AiSessionDto> CreateSessionAsync(Guid userId, string? title, CancellationToken ct = default)
     {
         var session = new AiSession
@@ -455,21 +483,34 @@ public sealed class AiAssistantService(
             .ToListAsync(ct);
 
         var matched = FindBestMatch(question, entries);
-        string reply;
-        string? intent = null;
-        string? relatedPage = null;
+        string? reply = null;
+        string? intent = matched?.IntentKey;
+        string? relatedPage = matched?.RelatedPage;
 
-        if (matched is not null)
+        // If Gemini API key is configured on the server (Render env var Ai__GeminiApiKey),
+        // generate a natural, intelligent, scoped conversational answer!
+        var geminiKey = configuration["Ai:GeminiApiKey"] ?? configuration["GEMINI_API_KEY"];
+        if (!string.IsNullOrWhiteSpace(geminiKey))
         {
-            reply = lang == "ar" ? matched.AnswerAr : matched.AnswerEn;
-            intent = matched.IntentKey;
-            relatedPage = matched.RelatedPage;
+            reply = await TryGenerateGeminiReplyAsync(geminiKey, question, lang, ct);
+            if (!string.IsNullOrWhiteSpace(reply))
+            {
+                intent = intent ?? "llm_gemini";
+            }
         }
-        else
+
+        if (string.IsNullOrWhiteSpace(reply))
         {
-            reply = lang == "ar"
-                ? "لم أجد إجابة مطابقة تماماً لسؤالك. جرّب سؤالي عن: كلمات المرور القوية، كشف روابط التصيد، المصادقة الثنائية (2FA)، أمان الواي فاي العام، مختبرات الجامعة، التصرف عند الضغط على رابط مشبوه، أو شرح صفحات البوابة والمحادثة عبر @username."
-                : "I couldn't find an exact match for that question. Try asking about strong passwords, spotting phishing links, 2FA/OTP protection, public Wi-Fi safety, university lab habits, what to do after clicking a phishing link, or how to use any page on this portal.";
+            if (matched is not null)
+            {
+                reply = lang == "ar" ? matched.AnswerAr : matched.AnswerEn;
+            }
+            else
+            {
+                reply = lang == "ar"
+                    ? "أهلاً بك! 👋 يمكنني مساعدتك في أي استفسار حول الأمن السيبراني، كلمات المرور، كشف التصيد، المصادقة الثنائية (2FA)، خصوصية السوشال ميديا، الفيروسات، الدراسة الآمنة، أو أي صفحة في البوابة.\n\nجرّب أن توضح سؤالك أكثر (مثلاً: كيف أحمي حسابي؟ أو ما هو الرانسوموير؟ أو كيف أتواصل مع المالك؟)!"
+                    : "Hi! 👋 I can help with cybersecurity, strong passwords, phishing detection, 2FA/OTP, social media privacy, malware/ransomware, safe studying online, or any page in this portal.\n\nTry phrasing your question with a bit more detail (e.g., \"How do I protect my Instagram?\" or \"What is ransomware?\")!";
+            }
         }
 
         Guid? sessionId = null;
@@ -602,6 +643,60 @@ public sealed class AiAssistantService(
         }
 
         return best;
+    }
+
+    private async Task<string?> TryGenerateGeminiReplyAsync(string apiKey, string question, string lang, CancellationToken ct)
+    {
+        try
+        {
+            var model = configuration["Ai:GeminiModel"] ?? "gemini-2.0-flash";
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={Uri.EscapeDataString(apiKey)}";
+
+            var payload = new
+            {
+                systemInstruction = new
+                {
+                    parts = new[] { new { text = SystemInstruction } }
+                },
+                contents = new[]
+                {
+                    new
+                    {
+                        role = "user",
+                        parts = new[] { new { text = question } }
+                    }
+                },
+                generationConfig = new
+                {
+                    temperature = 0.6,
+                    maxOutputTokens = 600
+                }
+            };
+
+            using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            using var res = await SharedHttpClient.PostAsync(url, content, ct);
+            if (!res.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Gemini API returned HTTP {Status}. Falling back to KB.", (int)res.StatusCode);
+                return null;
+            }
+
+            using var stream = await res.Content.ReadAsStreamAsync(ct);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            var text = doc.RootElement
+                .GetProperty("candidates")[0]
+                .GetProperty("content")
+                .GetProperty("parts")[0]
+                .GetProperty("text")
+                .GetString();
+
+            return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Gemini API call failed. Falling back to PostgreSQL knowledge base.");
+            return null;
+        }
     }
 
     private static bool ContainsArabic(string text) =>
