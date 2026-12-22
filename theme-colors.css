@@ -51,43 +51,43 @@
   --chat-other-bg: #131c2e;
 }
 
-/* Optional Light Mode (only if user explicitly switches to Light) */
+/* Light Mode — Cohesive Slate-Navy Palette matching the Hero Banner (No harsh white) */
 [data-theme="light"] {
-  --bg-body: #f1f5f9;
-  --bg-body-gradient: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f8fafc;
-  --bg-surface-hover: #f1f5f9;
-  --bg-navbar: rgba(255, 255, 255, 0.92);
+  --bg-body: #0f172a;
+  --bg-body-gradient: linear-gradient(135deg, #0f172a 0%, #1b283f 55%, #0f2942 100%);
+  --bg-surface: #172338;
+  --bg-surface-elevated: #1e2d47;
+  --bg-surface-hover: #253757;
+  --bg-navbar: rgba(15, 23, 42, 0.92);
   --bg-hero: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f2942 100%);
-  --bg-input: #ffffff;
-  --bg-subtle: rgba(15, 23, 42, 0.04);
+  --bg-input: #121c2e;
+  --bg-subtle: rgba(148, 163, 184, 0.08);
 
-  --primary-color: #0284c7;
-  --primary-hover: #0369a1;
-  --primary-glow: rgba(2, 132, 199, 0.18);
-  --secondary-color: #059669;
-  --accent-color: #4f46e5;
-  --danger-color: #dc2626;
-  --warning-color: #d97706;
-  --success-color: #059669;
+  --primary-color: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --primary-glow: rgba(56, 189, 248, 0.24);
+  --secondary-color: #10b981;
+  --accent-color: #818cf8;
+  --danger-color: #f87171;
+  --warning-color: #fbbf24;
+  --success-color: #34d399;
 
-  --heading-color: #0f172a;
-  --text-color: #1e293b;
-  --text-muted: #64748b;
-  --text-on-primary: #ffffff;
+  --heading-color: #f8fafc;
+  --text-color: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-on-primary: #061322;
 
-  --border-color: rgba(15, 23, 42, 0.12);
-  --border-strong: rgba(2, 132, 199, 0.35);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
-  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.14);
+  --border-color: rgba(148, 163, 184, 0.20);
+  --border-strong: rgba(56, 189, 248, 0.42);
+  --shadow-sm: 0 4px 12px rgba(2, 6, 23, 0.32);
+  --shadow-md: 0 10px 28px rgba(2, 6, 23, 0.44);
+  --shadow-lg: 0 20px 46px rgba(2, 6, 23, 0.58);
 
-  --badge-bg: rgba(2, 132, 199, 0.10);
-  --badge-border: rgba(2, 132, 199, 0.24);
-  --owner-bg: linear-gradient(135deg, #f59e0b, #b45309);
-  --owner-text: #ffffff;
-  --overlay-bg: rgba(15, 23, 42, 0.72);
-  --chat-self-bg: rgba(2, 132, 199, 0.12);
-  --chat-other-bg: #f1f5f9;
+  --badge-bg: rgba(56, 189, 248, 0.14);
+  --badge-border: rgba(56, 189, 248, 0.32);
+  --owner-bg: linear-gradient(135deg, #f59e0b, #d97706);
+  --owner-text: #0b0f17;
+  --overlay-bg: rgba(10, 16, 30, 0.84);
+  --chat-self-bg: rgba(56, 189, 248, 0.18);
+  --chat-other-bg: #1b2a44;
 }
