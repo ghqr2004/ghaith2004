@@ -26,7 +26,12 @@ window.PortalScamsHub = (function () {
       var title = isAr ? item.titleAr : item.titleEn;
       var desc = isAr ? item.descAr : item.descEn;
       var tip = isAr ? item.tipAr : item.tipEn;
-      var sev = item.severity || '';
+      var sevRaw = item.severity;
+      var sev = sevRaw === 3 || sevRaw === 'High'
+        ? (isAr ? 'خطورة عالية' : 'High')
+        : (sevRaw === 2 || sevRaw === 'Medium'
+          ? (isAr ? 'خطورة متوسطة' : 'Medium')
+          : (sevRaw === 1 || sevRaw === 'Low' ? (isAr ? 'توعوي' : 'Low') : String(sevRaw || '')));
 
       return '<article class="scam-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
