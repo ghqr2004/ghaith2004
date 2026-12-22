@@ -24,6 +24,9 @@ window.PortalThemeLang = (function () {
     var lang = getResolvedLang();
     document.documentElement.setAttribute('lang', lang);
     document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    document.title = lang === 'ar'
+      ? 'بوابة التوعية بالأمن السيبراني | University Cybersecurity Portal'
+      : 'Cybersecurity Awareness Portal | بوابة التوعية بالأمن السيبراني';
 
     var dict = (window.PORTAL_I18N && window.PORTAL_I18N[lang]) || window.PORTAL_I18N.en;
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
@@ -57,6 +60,17 @@ window.PortalThemeLang = (function () {
         applyLang(btn.getAttribute('data-lang-option'));
       });
     });
+
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: light)');
+      var onChange = function () {
+        if ((localStorage.getItem('portal_theme') || 'dark') === 'system') {
+          applyTheme('system');
+        }
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
 
     applyTheme(savedTheme);
     applyLang(savedLang);

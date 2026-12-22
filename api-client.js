@@ -1,0 +1,155 @@
+/* ============================================================================
+   CyberPortal API Client (Phase 6)
+   - Unified fetch wrapper with automatic JWT Bearer injection
+   - Single-flight Refresh Token rotation on 401
+   - Safe HTML escaping helper to prevent XSS across the entire portal
+   ============================================================================ */
+window.PortalApi = (function () {
+  var BASE_URL = (window.PORTAL_API_BASE || 'http://localhost:5080/api/v1').replace(/\/+$/, '');
+  var TOKEN_KEY = 'cp_auth_tokens_v1';
+  var refreshPromise = null;
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getTokens() {
+    try {
+      return JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setTokens(tokens) {
+    if (!tokens) {
+      localStorage.removeItem(TOKEN_KEY);
+      return;
+    }
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({
+      accessToken: tokens.accessToken,
+      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+      refreshToken: tokens.refreshToken,
+      refreshTokenExpiresAt: tokens.refreshTokenExpiresAt
+    }));
+  }
+
+  function clearTokens() {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+
+  function extractErrorMessage(payload, status) {
+    var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+    if (!payload) {
+      return isAr ? ('خطأ في الاتصال بالخادم (HTTP ' + status + ')') : ('Server error (HTTP ' + status + ')');
+    }
+    if (isAr && payload.messageAr) return payload.messageAr;
+    if (payload.errors && typeof payload.errors === 'object') {
+      var firstKey = Object.keys(payload.errors)[0];
+      if (firstKey && payload.errors[firstKey] && payload.errors[firstKey].length) {
+        return payload.errors[firstKey][0];
+      }
+    }
+    return payload.detail || payload.message || (isAr ? 'حدث خطأ غير متوقع.' : 'Unexpected error occurred.');
+  }
+
+  async function tryRefreshTokens() {
+    var tokens = getTokens();
+    if (!tokens || !tokens.refreshToken) return null;
+
+    if (!refreshPromise) {
+      refreshPromise = (async function () {
+        try {
+          var res = await fetch(BASE_URL + '/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: tokens.refreshToken })
+          });
+          if (!res.ok) {
+            clearTokens();
+            return null;
+          }
+          var json = await res.json();
+          if (json && json.success && json.data) {
+            setTokens(json.data);
+            return json.data;
+          }
+          clearTokens();
+          return null;
+        } catch (e) {
+          return null;
+        } finally {
+          refreshPromise = null;
+        }
+      })();
+    }
+    return refreshPromise;
+  }
+
+  async function request(path, options, _retried) {
+    var opts = options || {};
+    var headers = Object.assign({}, opts.headers || {});
+    var tokens = getTokens();
+
+    if (opts.body !== undefined && typeof opts.body !== 'string' && !(opts.body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(opts.body);
+    }
+
+    if (!opts.skipAuth && tokens && tokens.accessToken) {
+      headers['Authorization'] = 'Bearer ' + tokens.accessToken;
+    }
+
+    var res = await fetch(BASE_URL + path, Object.assign({}, opts, { headers: headers }));
+
+    if (res.status === 401 && !opts.skipAuth && !_retried && tokens && tokens.refreshToken) {
+      var refreshed = await tryRefreshTokens();
+      if (refreshed && refreshed.accessToken) {
+        return request(path, options, true);
+      }
+      window.dispatchEvent(new CustomEvent('portal:authExpired'));
+    }
+
+    if (opts.rawResponse) {
+      if (!res.ok) {
+        var rawErr = null;
+        try { rawErr = await res.json(); } catch (e) {}
+        var errRaw = new Error(extractErrorMessage(rawErr, res.status));
+        errRaw.status = res.status;
+        throw errRaw;
+      }
+      return res;
+    }
+
+    var payload = null;
+    try { payload = await res.json(); } catch (e) {}
+
+    if (!res.ok || (payload && payload.success === false)) {
+      var err = new Error(extractErrorMessage(payload, res.status));
+      err.status = res.status;
+      err.payload = payload;
+      throw err;
+    }
+
+    return payload && payload.data !== undefined ? payload.data : payload;
+  }
+
+  return {
+    baseUrl: BASE_URL,
+    escapeHtml: escapeHtml,
+    getTokens: getTokens,
+    setTokens: setTokens,
+    clearTokens: clearTokens,
+    get: function (path, opts) { return request(path, Object.assign({ method: 'GET' }, opts)); },
+    post: function (path, body, opts) { return request(path, Object.assign({ method: 'POST', body: body }, opts)); },
+    put: function (path, body, opts) { return request(path, Object.assign({ method: 'PUT', body: body }, opts)); },
+    patch: function (path, body, opts) { return request(path, Object.assign({ method: 'PATCH', body: body }, opts)); },
+    del: function (path, opts) { return request(path, Object.assign({ method: 'DELETE' }, opts)); },
+    raw: function (path, opts) { return request(path, Object.assign({ method: 'GET', rawResponse: true }, opts)); }
+  };
+})();

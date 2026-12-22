@@ -1,0 +1,23 @@
+# Build outputs
+bin/
+obj/
+out/
+
+# User-specific & IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+*.userprefs
+.idea/
+
+# Secrets & local overrides (NEVER commit real credentials!)
+.env
+.env.*
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+
+# Logs
+logs/
+*.log

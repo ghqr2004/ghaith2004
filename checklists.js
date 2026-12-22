@@ -1,55 +1,68 @@
+/* ============================================================================
+   Security Checklists (Phase 6 — Synced with PostgreSQL API)
+   ============================================================================ */
 window.PortalChecklists = (function () {
-  var STORAGE_KEY = 'portal_checklist_state_v1';
   var currentPage = 1;
   var totalPages = 3;
+  var itemsByCode = {};
+  var cachedPercent = 0;
 
   function getCheckboxes() {
     return Array.from(document.querySelectorAll('#checklists input[type="checkbox"]'));
   }
 
-  function getProgressPercent() {
+  function computeLocalPercent() {
     var boxes = getCheckboxes();
     if (!boxes.length) return 0;
     var checked = boxes.filter(function (b) { return b.checked; }).length;
     return Math.round((checked / boxes.length) * 100);
   }
 
-  function updateProgressUI() {
-    var pct = getProgressPercent();
+  function updateProgressUI(serverPercent) {
+    cachedPercent = typeof serverPercent === 'number' ? serverPercent : computeLocalPercent();
     var fill = document.getElementById('progressFill');
     var label = document.getElementById('progressPercent');
     var hubBadge = document.getElementById('hubChecklistBadge');
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
 
-    if (fill) fill.style.width = pct + '%';
-    if (label) label.textContent = pct + '%';
-    if (hubBadge) hubBadge.textContent = pct + (isAr ? '% مكتمل' : '% Done');
+    if (fill) fill.style.width = cachedPercent + '%';
+    if (label) label.textContent = cachedPercent + '%';
+    if (hubBadge) hubBadge.textContent = cachedPercent + (isAr ? '% مكتمل' : '% Done');
   }
 
-  function saveState() {
-    var state = {};
-    getCheckboxes().forEach(function (b) { state[b.id] = b.checked; });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    updateProgressUI();
-  }
-
-  function loadState() {
+  async function syncFromApi() {
     try {
-      var state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      getCheckboxes().forEach(function (b) { b.checked = Boolean(state[b.id]); });
-    } catch (e) {}
-    updateProgressUI();
+      var categories = await window.PortalApi.get('/checklists');
+      itemsByCode = {};
+      var done = 0;
+      var total = 0;
+
+      categories.forEach(function (cat) {
+        (cat.items || []).forEach(function (item) {
+          itemsByCode[item.code] = item.id;
+          total++;
+          var box = document.getElementById(item.code);
+          if (box) {
+            box.checked = Boolean(item.isCompleted);
+            box.setAttribute('data-item-id', item.id);
+          }
+          if (item.isCompleted) done++;
+        });
+      });
+
+      updateProgressUI(total ? Math.round((done / total) * 100) : 0);
+    } catch (e) {
+      updateProgressUI();
+    }
   }
 
   function showPage(pageNum) {
     currentPage = Math.max(1, Math.min(totalPages, pageNum));
     document.querySelectorAll('.chk-page-panel').forEach(function (panel) {
-      var num = Number(panel.getAttribute('data-chk-panel'));
-      panel.classList.toggle('portal-section-hidden', num !== currentPage);
+      panel.classList.toggle('portal-section-hidden', Number(panel.getAttribute('data-chk-panel')) !== currentPage);
     });
     document.querySelectorAll('.chk-page-tab').forEach(function (tab) {
-      var num = Number(tab.getAttribute('data-chk-page'));
-      tab.classList.toggle('active', num === currentPage);
+      tab.classList.toggle('active', Number(tab.getAttribute('data-chk-page')) === currentPage);
     });
 
     var prevBtn = document.getElementById('prevChkPageBtn');
@@ -68,14 +81,35 @@ window.PortalChecklists = (function () {
 
   function init() {
     getCheckboxes().forEach(function (box) {
-      box.addEventListener('change', saveState);
+      box.addEventListener('change', async function () {
+        var itemId = box.getAttribute('data-item-id') || itemsByCode[box.id];
+        updateProgressUI();
+        if (itemId && window.PortalAuth && window.PortalAuth.getSession()) {
+          try {
+            var progress = await window.PortalApi.put('/checklists/items/' + itemId + '/toggle', {
+              isCompleted: box.checked
+            });
+            updateProgressUI(progress.percent);
+          } catch (e) {
+            // Revert UI on server error
+            box.checked = !box.checked;
+            updateProgressUI();
+          }
+        }
+      });
     });
 
     var resetBtn = document.getElementById('resetChecklistBtn');
     if (resetBtn) {
-      resetBtn.addEventListener('click', function () {
+      resetBtn.addEventListener('click', async function () {
         getCheckboxes().forEach(function (b) { b.checked = false; });
-        saveState();
+        updateProgressUI(0);
+        if (window.PortalAuth && window.PortalAuth.getSession()) {
+          try {
+            var progress = await window.PortalApi.post('/checklists/reset', {});
+            updateProgressUI(progress.percent);
+          } catch (e) {}
+        }
       });
     }
 
@@ -91,13 +125,19 @@ window.PortalChecklists = (function () {
     if (nextBtn) nextBtn.addEventListener('click', function () { showPage(currentPage + 1); });
 
     window.addEventListener('portal:langChanged', function () {
-      updateProgressUI();
+      updateProgressUI(cachedPercent);
       showPage(currentPage);
     });
 
-    loadState();
+    window.addEventListener('portal:authChanged', syncFromApi);
+
     showPage(1);
+    syncFromApi();
   }
 
-  return { init: init, getProgressPercent: getProgressPercent };
+  return {
+    init: init,
+    getProgressPercent: function () { return cachedPercent; },
+    refresh: syncFromApi
+  };
 })();

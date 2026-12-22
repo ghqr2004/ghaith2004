@@ -1,68 +1,108 @@
+/* ============================================================================
+   Direct Chat (@username) & SuperAdmin Governance Panel (Phase 6)
+   - Backed by ASP.NET Core 8 + PostgreSQL (Supabase)
+   - ALL dynamic strings strictly escaped via PortalApi.escapeHtml() (XSS-safe!)
+   - Calls URL.revokeObjectURL on JSON export
+   ============================================================================ */
 window.PortalChatP2P = (function () {
-  var activeThreadKey = null;
+  var activeConvId = null;
   var activePeer = null;
-  var ownerSelectedThread = null;
+  var ownerSelectedConvId = null;
+  var ownerSelectedTitle = '';
+  var dbConnected = false;
 
-  function render() {
+  function formatTime(iso) {
+    try {
+      return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function checkDbStatus() {
+    var dbLabel = document.getElementById('dbEngineStatusLabel');
+    var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+    try {
+      var res = await window.PortalApi.get('/health/db', { skipAuth: true });
+      dbConnected = Boolean(res && res.isConnected);
+      if (dbLabel) {
+        dbLabel.textContent = isAr
+          ? ('🗄️ قاعدة البيانات: PostgreSQL (Supabase) متصلة • ' + (res.latencyMs || 0) + 'ms')
+          : ('🗄️ Database: PostgreSQL (Supabase) Connected • ' + (res.latencyMs || 0) + 'ms');
+      }
+    } catch (e) {
+      dbConnected = false;
+      if (dbLabel) {
+        dbLabel.textContent = isAr
+          ? '🗄️ قاعدة البيانات: الخادم غير متصل (شغّل الباك إند على localhost:5080)'
+          : '🗄️ Database: API Offline (start backend on localhost:5080)';
+      }
+    }
+  }
+
+  async function render() {
     var sess = window.PortalAuth ? window.PortalAuth.getSession() : null;
     var memberView = document.getElementById('memberPrivateChatView');
     var ownerView = document.getElementById('ownerAdminDashboardView');
-    var dbLabel = document.getElementById('dbEngineStatusLabel');
-    var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
 
-    if (dbLabel) {
-      dbLabel.textContent = isAr
-        ? '🗄️ قاعدة البيانات: متصلة محلياً (Local Browser DB)'
-        : '🗄️ Database Mode: Local Browser Storage Active';
-    }
-
+    await checkDbStatus();
     if (!sess) return;
 
     if (sess.isOwner) {
       if (memberView) memberView.style.display = 'none';
       if (ownerView) ownerView.style.display = 'block';
-      renderOwnerDashboard();
+      await renderOwnerDashboard();
     } else {
       if (memberView) memberView.style.display = 'block';
       if (ownerView) ownerView.style.display = 'none';
-      renderMemberThreads(sess.username);
-      renderMemberMessages(sess.username);
+      await renderMemberThreads();
+      await renderMemberMessages(sess.username);
     }
   }
 
-  function renderMemberThreads(myUsername) {
+  async function renderMemberThreads() {
     var listEl = document.getElementById('memberThreadsList');
     if (!listEl) return;
-    var threads = window.PortalDB.getThreadsForUser(myUsername);
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+    var esc = window.PortalApi.escapeHtml;
 
-    if (!threads.length) {
-      listEl.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);">' +
-        (isAr ? 'لا توجد محادثات بعد. أدخل @username بالأعلى للبدء.' : 'No conversations yet. Enter a @username above to start.') + '</div>';
-      return;
-    }
+    try {
+      var threads = await window.PortalApi.get('/conversations');
+      if (!threads || !threads.length) {
+        listEl.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);">' +
+          (isAr ? 'لا توجد محادثات بعد. أدخل @username بالأعلى للبدء.' : 'No conversations yet. Enter a @username above to start.') + '</div>';
+        return;
+      }
 
-    listEl.innerHTML = threads.map(function (t) {
-      return '<button type="button" class="thread-item-btn ' + (t.key === activeThreadKey ? 'active' : '') + '" data-thread-key="' + t.key + '" data-peer="' + t.peer + '">' +
-        '<strong>' + t.peer + '</strong><div style="font-size:0.75rem;color:var(--text-muted);">' + t.messages.length + (isAr ? ' رسالة' : ' messages') + '</div></button>';
-    }).join('');
+      listEl.innerHTML = threads.map(function (t) {
+        var activeCls = t.id === activeConvId ? 'active' : '';
+        var unreadBadge = t.unreadCount > 0 ? (' <span class="entropy-badge">' + t.unreadCount + '</span>') : '';
+        return '<button type="button" class="thread-item-btn ' + activeCls + '" data-conv-id="' + esc(t.id) + '" data-peer="' + esc(t.peerUsername) + '">' +
+          '<strong>' + esc(t.peerUsername) + '</strong>' + unreadBadge +
+          '<div style="font-size:0.75rem;color:var(--text-muted);">' + esc(t.lastMessagePreview || (isAr ? 'لا توجد رسائل' : 'No messages yet')) + '</div></button>';
+      }).join('');
 
-    listEl.querySelectorAll('.thread-item-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        activeThreadKey = btn.getAttribute('data-thread-key');
-        activePeer = btn.getAttribute('data-peer');
-        render();
+      listEl.querySelectorAll('.thread-item-btn').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          activeConvId = btn.getAttribute('data-conv-id');
+          activePeer = btn.getAttribute('data-peer');
+          try { await window.PortalApi.post('/conversations/' + activeConvId + '/read', {}); } catch (e) {}
+          await render();
+        });
       });
-    });
+    } catch (err) {
+      listEl.textContent = err.message;
+    }
   }
 
-  function renderMemberMessages(myUsername) {
+  async function renderMemberMessages(myUsername) {
     var box = document.getElementById('memberMessagesBox');
     var title = document.getElementById('memberChatHeaderTitle');
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+    var esc = window.PortalApi.escapeHtml;
     if (!box) return;
 
-    if (!activeThreadKey) {
+    if (!activeConvId) {
       if (title) title.textContent = isAr ? '💬 اختر محادثة أو ابدأ جديدة' : '💬 Select or Start a Direct Chat';
       box.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;margin:auto;">' +
         (isAr ? 'أدخل @username لأي مستخدم مسجل لبدء المحادثة المباشرة.' : 'Enter any registered @username above to open a private chat.') + '</div>';
@@ -70,63 +110,95 @@ window.PortalChatP2P = (function () {
     }
 
     if (title) title.textContent = '💬 ' + activePeer;
-    var msgs = window.PortalDB.getAllThreads()[activeThreadKey] || [];
-    box.innerHTML = msgs.map(function (m) {
-      var isSelf = m.sender === myUsername;
-      return '<div class="chat-msg ' + (isSelf ? 'self' : 'other') + '">' +
-        '<div class="chat-msg-meta">' + m.sender + ' • ' + m.time + '</div>' +
-        '<div>' + m.text.replace(/</g, '&lt;') + '</div></div>';
-    }).join('');
-    box.scrollTop = box.scrollHeight;
+    try {
+      var msgs = await window.PortalApi.get('/conversations/' + activeConvId + '/messages?limit=50');
+      if (!msgs || !msgs.length) {
+        box.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;margin:auto;">' +
+          (isAr ? 'ابدأ المحادثة بأول رسالة!' : 'Send the first message to start chatting!') + '</div>';
+        return;
+      }
+      box.innerHTML = msgs.map(function (m) {
+        var isSelf = m.senderUsername === myUsername;
+        return '<div class="chat-msg ' + (isSelf ? 'self' : 'other') + '">' +
+          '<div class="chat-msg-meta">' + esc(m.senderUsername) + ' • ' + esc(formatTime(m.createdAt)) + '</div>' +
+          '<div>' + esc(m.body) + '</div></div>';
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    } catch (err) {
+      box.textContent = err.message;
+    }
   }
 
-  function renderOwnerDashboard() {
+  async function renderOwnerDashboard() {
     var tbody = document.getElementById('ownerUsersTableBody');
     var sidebar = document.getElementById('ownerThreadsSidebar');
     var msgBox = document.getElementById('ownerMessagesBox');
     var title = document.getElementById('ownerSelectedMemberTitle');
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+    var esc = window.PortalApi.escapeHtml;
 
-    var users = window.PortalDB.getUsers();
-    if (tbody) {
-      tbody.innerHTML = users.length
-        ? users.map(function (u) {
-            return '<tr><td><strong>' + u.username + '</strong></td><td>' + u.name + '</td><td>' + u.email + '</td><td>' + u.createdAt + '</td></tr>';
-          }).join('')
-        : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">' + (isAr ? 'لا توجد حسابات مسجلة بعد.' : 'No registered accounts yet.') + '</td></tr>';
+    try {
+      var usersPage = await window.PortalApi.get('/admin/users?page=1&pageSize=50');
+      var users = (usersPage && usersPage.items) || [];
+      if (tbody) {
+        tbody.innerHTML = users.length
+          ? users.map(function (u) {
+              return '<tr><td><strong>' + esc(u.username) + '</strong></td>' +
+                '<td>' + esc(u.fullName) + '</td>' +
+                '<td>' + esc(u.email) + '</td>' +
+                '<td>' + esc(new Date(u.createdAt).toLocaleString()) + '</td></tr>';
+            }).join('')
+          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">' +
+            (isAr ? 'لا توجد حسابات مسجلة بعد.' : 'No registered accounts yet.') + '</td></tr>';
+      }
+    } catch (err) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="4">' + esc(err.message) + '</td></tr>';
     }
 
-    var allThreads = window.PortalDB.getAllThreads();
-    var keys = Object.keys(allThreads);
-    if (sidebar) {
-      sidebar.innerHTML = keys.length
-        ? keys.map(function (k) {
-            return '<button type="button" class="thread-item-btn ' + (k === ownerSelectedThread ? 'active' : '') + '" data-owner-thread="' + k + '">' +
-              '<strong>' + k.replace('__', ' ↔ ') + '</strong><div style="font-size:0.75rem;color:var(--text-muted);">' + allThreads[k].length + (isAr ? ' رسالة' : ' msgs') + '</div></button>';
-          }).join('')
-        : '<div style="font-size:0.84rem;color:var(--text-muted);">' + (isAr ? 'لا توجد محادثات مسجلة.' : 'No conversations yet.') + '</div>';
+    try {
+      var convs = await window.PortalApi.get('/admin/conversations');
+      if (sidebar) {
+        sidebar.innerHTML = (convs && convs.length)
+          ? convs.map(function (c) {
+              var label = (c.participantUsernames || []).join(' ↔ ');
+              var cls = c.id === ownerSelectedConvId ? 'active' : '';
+              return '<button type="button" class="thread-item-btn ' + cls + '" data-owner-conv="' + esc(c.id) + '" data-owner-label="' + esc(label) + '">' +
+                '<strong>' + esc(label) + '</strong>' +
+                '<div style="font-size:0.75rem;color:var(--text-muted);">' + c.messageCount + (isAr ? ' رسالة' : ' msgs') + '</div></button>';
+            }).join('')
+          : '<div style="font-size:0.84rem;color:var(--text-muted);">' +
+            (isAr ? 'لا توجد محادثات مسجلة.' : 'No conversations yet.') + '</div>';
 
-      sidebar.querySelectorAll('[data-owner-thread]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          ownerSelectedThread = btn.getAttribute('data-owner-thread');
-          renderOwnerDashboard();
+        sidebar.querySelectorAll('[data-owner-conv]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            ownerSelectedConvId = btn.getAttribute('data-owner-conv');
+            ownerSelectedTitle = btn.getAttribute('data-owner-label');
+            renderOwnerDashboard();
+          });
         });
-      });
+      }
+    } catch (err) {
+      if (sidebar) sidebar.textContent = err.message;
     }
 
     if (msgBox) {
-      if (!ownerSelectedThread || !allThreads[ownerSelectedThread]) {
+      if (!ownerSelectedConvId) {
         if (title) title.textContent = isAr ? 'اختر محادثة للمراقبة' : 'Select a conversation';
         msgBox.innerHTML = '';
-      } else {
-        if (title) title.textContent = ownerSelectedThread.replace('__', ' ↔ ');
-        msgBox.innerHTML = allThreads[ownerSelectedThread].map(function (m) {
-          var isOwner = m.sender === '@owner';
-          return '<div class="chat-msg ' + (isOwner ? 'self' : 'other') + '">' +
-            '<div class="chat-msg-meta">' + m.sender + ' • ' + m.time + '</div>' +
-            '<div>' + m.text.replace(/</g, '&lt;') + '</div></div>';
+        return;
+      }
+      if (title) title.textContent = ownerSelectedTitle;
+      try {
+        var msgs = await window.PortalApi.get('/admin/conversations/' + ownerSelectedConvId + '/messages');
+        msgBox.innerHTML = msgs.map(function (m) {
+          var isSystem = m.messageType === 3 || m.messageType === 'SystemNotice';
+          return '<div class="chat-msg ' + (isSystem ? 'self' : 'other') + '">' +
+            '<div class="chat-msg-meta">' + esc(m.senderUsername) + ' • ' + esc(formatTime(m.createdAt)) + '</div>' +
+            '<div>' + esc(m.body) + '</div></div>';
         }).join('');
         msgBox.scrollTop = msgBox.scrollHeight;
+      } catch (err) {
+        msgBox.textContent = err.message;
       }
     }
   }
@@ -134,90 +206,119 @@ window.PortalChatP2P = (function () {
   function init() {
     var startForm = document.getElementById('startP2PChatForm');
     if (startForm) {
-      startForm.addEventListener('submit', function (e) {
+      startForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        var sess = window.PortalAuth.getSession();
-        if (!sess) return;
-        var target = window.PortalDB.normalizeUsername(document.getElementById('targetPeerUsernameInput').value);
         var fb = document.getElementById('p2pLookupFeedback');
+        var input = document.getElementById('targetPeerUsernameInput');
+        var target = input.value.trim();
         var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
 
-        if (!target || target === sess.username) {
+        try {
+          var conv = await window.PortalApi.post('/conversations', { targetUsername: target });
+          activeConvId = conv.id;
+          activePeer = conv.peerUsername;
+          if (fb) {
+            fb.style.display = 'block';
+            fb.style.color = 'var(--success-color)';
+            fb.textContent = (isAr ? 'تم فتح المحادثة المباشرة مع ' : 'Direct chat opened with ') + conv.peerUsername;
+          }
+          input.value = '';
+          await render();
+        } catch (err) {
           if (fb) {
             fb.style.display = 'block';
             fb.style.color = 'var(--danger-color)';
-            fb.textContent = isAr ? 'أدخل اسم مستخدم مختلف وصحيح.' : 'Please enter a valid different @username.';
+            fb.textContent = err.message;
           }
-          return;
         }
-
-        activePeer = target;
-        activeThreadKey = window.PortalDB.makeThreadKey(sess.username, target);
-        if (fb) {
-          fb.style.display = 'block';
-          fb.style.color = 'var(--success-color)';
-          fb.textContent = (isAr ? 'تم فتح المحادثة المباشرة مع ' : 'Direct chat opened with ') + target;
-        }
-        render();
       });
     }
 
     var memberForm = document.getElementById('memberChatForm');
     if (memberForm) {
-      memberForm.addEventListener('submit', function (e) {
+      memberForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        var sess = window.PortalAuth.getSession();
         var input = document.getElementById('memberMsgInput');
-        if (!sess || !activeThreadKey || !input.value.trim()) return;
-        window.PortalDB.addMessage(activeThreadKey, sess.username, input.value.trim());
-        input.value = '';
-        render();
+        var body = input.value.trim();
+        if (!activeConvId || !body) return;
+        try {
+          await window.PortalApi.post('/conversations/' + activeConvId + '/messages', { body: body });
+          input.value = '';
+          var sess = window.PortalAuth.getSession();
+          if (sess) await renderMemberMessages(sess.username);
+          await renderMemberThreads();
+        } catch (err) {
+          alert(err.message);
+        }
       });
     }
 
     var shareBtn = document.getElementById('shareProgressToChatBtn');
     if (shareBtn) {
-      shareBtn.addEventListener('click', function () {
-        var sess = window.PortalAuth.getSession();
-        if (!sess || !activeThreadKey) return;
-        var pct = window.PortalChecklists ? window.PortalChecklists.getProgressPercent() : 0;
-        var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
-        var msg = isAr ? ('📊 نسبة إنجازي في قوائم الحماية الرقمية: ' + pct + '%') : ('📊 My Security Checklist Completion Score: ' + pct + '%');
-        window.PortalDB.addMessage(activeThreadKey, sess.username, msg);
-        render();
+      shareBtn.addEventListener('click', async function () {
+        if (!activeConvId) return;
+        var lang = window.PortalThemeLang ? window.PortalThemeLang.getLang() : 'en';
+        try {
+          await window.PortalApi.post('/conversations/' + activeConvId + '/share-checklist-score', { lang: lang });
+          var sess = window.PortalAuth.getSession();
+          if (sess) await renderMemberMessages(sess.username);
+        } catch (err) {
+          alert(err.message);
+        }
       });
     }
 
     var ownerReplyForm = document.getElementById('ownerReplyForm');
     if (ownerReplyForm) {
-      ownerReplyForm.addEventListener('submit', function (e) {
+      ownerReplyForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         var input = document.getElementById('ownerReplyInput');
-        if (!ownerSelectedThread || !input.value.trim()) return;
-        window.PortalDB.addMessage(ownerSelectedThread, '@owner', input.value.trim());
-        input.value = '';
-        renderOwnerDashboard();
+        var body = input.value.trim();
+        if (!ownerSelectedConvId || !body) return;
+        try {
+          await window.PortalApi.post('/admin/conversations/' + ownerSelectedConvId + '/messages', { body: body });
+          input.value = '';
+          await renderOwnerDashboard();
+        } catch (err) {
+          alert(err.message);
+        }
       });
     }
 
     var exportBtn = document.getElementById('exportDbJsonBtn');
     if (exportBtn) {
-      exportBtn.addEventListener('click', function () {
-        var blob = new Blob([window.PortalDB.exportAll()], { type: 'application/json' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'cyber-portal-database.json';
-        a.click();
+      exportBtn.addEventListener('click', async function () {
+        try {
+          var res = await window.PortalApi.raw('/admin/export/json');
+          var blob = await res.blob();
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'cyber-portal-database.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (err) {
+          alert(err.message);
+        }
       });
     }
 
     var refreshBtn = document.getElementById('refreshDbBtn');
     if (refreshBtn) refreshBtn.addEventListener('click', render);
 
-    window.addEventListener('portal:authChanged', render);
+    window.addEventListener('portal:authChanged', function () {
+      activeConvId = null;
+      activePeer = null;
+      ownerSelectedConvId = null;
+      ownerSelectedTitle = '';
+      render();
+    });
     window.addEventListener('portal:langChanged', render);
+
     render();
   }
 
-  return { init: init };
+  return { init: init, refresh: render };
 })();

@@ -1,32 +1,35 @@
 window.PortalNavigation = (function () {
   var SECTIONS = ['password-analyzer', 'checklists', 'scams', 'quiz', 'community', 'ai-assistant'];
+  var currentTarget = 'hub';
+
+  function updateBackLabel() {
+    var currentLbl = document.getElementById('currentLocationLabel');
+    if (!currentLbl || currentTarget === 'hub') return;
+    var activeBtn = document.querySelector('.loc-tab-btn[data-loc-btn="' + currentTarget + '"]');
+    currentLbl.textContent = activeBtn ? activeBtn.textContent.trim() : currentTarget;
+  }
 
   function openLocation(loc) {
     var hub = document.getElementById('portal-entry-locations');
     var backBar = document.getElementById('activeLocationBar');
-    var currentLbl = document.getElementById('currentLocationLabel');
-    var target = loc || 'hub';
+    currentTarget = loc || 'hub';
 
-    if (hub) hub.classList.toggle('portal-section-hidden', target !== 'hub');
-    if (backBar) backBar.classList.toggle('portal-section-hidden', target === 'hub');
+    if (hub) hub.classList.toggle('portal-section-hidden', currentTarget !== 'hub');
+    if (backBar) backBar.classList.toggle('portal-section-hidden', currentTarget === 'hub');
 
     SECTIONS.forEach(function (secId) {
       var el = document.getElementById(secId);
-      if (el) el.classList.toggle('portal-section-hidden', target !== secId);
+      if (el) el.classList.toggle('portal-section-hidden', currentTarget !== secId);
     });
 
     document.querySelectorAll('.loc-tab-btn').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-loc-btn') === target);
+      btn.classList.toggle('active', btn.getAttribute('data-loc-btn') === currentTarget);
     });
     document.querySelectorAll('.nav-links a[data-loc-target]').forEach(function (a) {
-      a.classList.toggle('active', a.getAttribute('data-loc-target') === target);
+      a.classList.toggle('active', a.getAttribute('data-loc-target') === currentTarget);
     });
 
-    if (currentLbl && target !== 'hub') {
-      var activeBtn = document.querySelector('.loc-tab-btn[data-loc-btn="' + target + '"]');
-      currentLbl.textContent = activeBtn ? activeBtn.textContent.trim() : target;
-    }
-
+    updateBackLabel();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -52,6 +55,8 @@ window.PortalNavigation = (function () {
 
     var backBtn = document.getElementById('backToHubBtn');
     if (backBtn) backBtn.addEventListener('click', function () { openLocation('hub'); });
+
+    window.addEventListener('portal:langChanged', updateBackLabel);
 
     openLocation('hub');
   }

@@ -259,7 +259,7 @@
           </div>
           <div class="loc-card-footer">
             <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge" style="color: #10b981;">🔒 SQLite DB</span>
+            <span class="entropy-badge" style="color: #10b981;">🔒 PostgreSQL</span>
           </div>
         </div>
 
@@ -314,6 +314,10 @@
           <ul id="passwordTips" style="margin-top: 8px;">
             <li>Enter a password of at least 12 characters with a mix of symbols, numbers, and upper/lowercase letters.</li>
           </ul>
+          <div style="margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <button type="button" id="savePwdStatBtn" class="btn-reset" disabled>📊 Save Anonymized Score (No Password Sent)</button>
+            <span id="pwdStatFeedback" style="font-size: 0.84rem; font-weight: 600;"></span>
+          </div>
         </div>
       </div>
     </section>
@@ -647,7 +651,7 @@
   <!-- Floating Quick-Access Button -->
   <button type="button" id="floatingAiBtn" class="floating-ai-btn" title="Open Smart AI Assistant">
     <span>🤖</span>
-    <span data-i18n="floating_ai_label">المساعد الذكي</span>
+    <span data-i18n="floating_ai_label">Smart AI</span>
   </button>
 
   <!-- Page Footer & Project Documentation -->
@@ -681,6 +685,7 @@
   <!-- Modular Application Scripts (Loaded in Dependency Order from Root Folder) -->
   <script src="i18n-data.js"></script>
   <script src="theme-lang.js"></script>
+  <script src="api-client.js"></script>
   <script src="password-analyzer.js"></script>
   <script src="checklists.js"></script>
   <script src="scams-hub.js"></script>

@@ -1,0 +1,478 @@
+using System.Security.Cryptography;
+using CyberPortal.Application.Auth;
+using CyberPortal.Application.Common;
+using CyberPortal.Application.Common.Interfaces;
+using CyberPortal.Domain.Constants;
+using CyberPortal.Domain.Entities.Identity;
+using CyberPortal.Domain.Enums;
+using CyberPortal.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace CyberPortal.Infrastructure.Security;
+
+public sealed class AuthService(
+    AppDbContext db,
+    IPasswordHasher passwordHasher,
+    ITokenService tokenService,
+    ICurrentUserService currentUser,
+    IAuditLogger auditLogger,
+    IOptions<AuthOptions> authOptions) : IAuthService
+{
+    private static readonly HashSet<string> ReservedUsernames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "@owner", "@admin", "@superadmin", "@system", "@root", "@moderator", "@support"
+    };
+
+    private readonly AuthOptions _auth = authOptions.Value;
+
+    public async Task<RegisterResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
+    {
+        var username = NormalizeUsername(request.Username);
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        if (ReservedUsernames.Contains(username))
+        {
+            throw new ConflictAppException(
+                "This @username is reserved.",
+                "اسم المستخدم @username محجوز ولا يمكن تسجيله.");
+        }
+
+        var exists = await db.Users.AnyAsync(
+            u => u.Username == username || u.Email == email, ct);
+        if (exists)
+        {
+            throw new ConflictAppException(
+                "An account with this email or @username already exists.",
+                "يوجد حساب مسجل مسبقاً بهذا البريد الإلكتروني أو @username.");
+        }
+
+        var studentRole = await db.Roles.FirstOrDefaultAsync(r => r.Name == RoleNames.Student, ct)
+            ?? throw new InvalidOperationException("Default Student role is missing. Run database seed first.");
+
+        var user = new User
+        {
+            FullName = request.FullName.Trim(),
+            Username = username,
+            Email = email,
+            PasswordHash = passwordHasher.Hash(request.Password),
+            Major = string.IsNullOrWhiteSpace(request.Major) ? null : request.Major.Trim(),
+            PreferredLang = request.PreferredLang == "ar" ? "ar" : "en",
+            IsEmailVerified = false,
+            IsActive = true
+        };
+
+        user.UserRoles.Add(new UserRole { RoleId = studentRole.Id });
+        db.Users.Add(user);
+
+        var rawOtp = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
+        await db.SaveChangesAsync(ct);
+
+        await auditLogger.LogAsync(
+            "AUTH_REGISTER", "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            metadata: new { username = user.Username },
+            cancellationToken: ct);
+
+        return new RegisterResponse(
+            UserId: user.Id,
+            Username: user.Username,
+            Email: user.Email,
+            RequiresEmailVerification: true,
+            DemoOtpCode: _auth.DemoOtpEnabled ? rawOtp : null);
+    }
+
+    public async Task<AuthResponse> VerifyOtpAsync(VerifyOtpRequest request, CancellationToken ct = default)
+    {
+        var user = await FindUserWithRolesAsync(request.Identifier, ct)
+            ?? throw new NotFoundAppException(
+                "Account not found.",
+                "الحساب غير موجود.");
+
+        if (user.IsEmailVerified)
+        {
+            return await IssueTokenPairAsync(user, ct);
+        }
+
+        var otp = await db.OtpCodes
+            .Where(o => o.UserId == user.Id && o.Purpose == OtpPurpose.VerifyEmail && o.ConsumedAt == null)
+            .OrderByDescending(o => o.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        if (otp is null || otp.IsExpired)
+        {
+            throw new BadRequestException(
+                "Verification code is missing or expired. Please request a new code.",
+                "رمز التأكيد غير صالح أو منتهي الصلاحية. يرجى طلب رمز جديد.");
+        }
+
+        if (otp.Attempts >= _auth.MaxOtpAttempts)
+        {
+            throw new BadRequestException(
+                "Maximum verification attempts exceeded. Please request a new code.",
+                "تم تجاوز الحد الأقصى لمحاولات التحقق. يرجى طلب رمز جديد.");
+        }
+
+        var providedHash = tokenService.HashSecret(request.OtpCode.Trim());
+        if (!tokenService.FixedTimeEquals(providedHash, otp.CodeHash))
+        {
+            otp.Attempts++;
+            await db.SaveChangesAsync(ct);
+            throw new BadRequestException(
+                "Invalid confirmation code.",
+                "رمز التأكيد غير صحيح.");
+        }
+
+        otp.ConsumedAt = DateTimeOffset.UtcNow;
+        user.IsEmailVerified = true;
+        user.LastLoginAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+
+        await auditLogger.LogAsync(
+            "AUTH_OTP_VERIFIED", "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            cancellationToken: ct);
+
+        return await IssueTokenPairAsync(user, ct);
+    }
+
+    public async Task<string?> ResendOtpAsync(ResendOtpRequest request, CancellationToken ct = default)
+    {
+        var user = await FindUserWithRolesAsync(request.Identifier, ct);
+        if (user is null || user.IsEmailVerified)
+        {
+            // Avoid account enumeration.
+            return null;
+        }
+
+        var activeOtps = await db.OtpCodes
+            .Where(o => o.UserId == user.Id && o.Purpose == OtpPurpose.VerifyEmail && o.ConsumedAt == null)
+            .ToListAsync(ct);
+        foreach (var old in activeOtps)
+        {
+            old.ConsumedAt = DateTimeOffset.UtcNow;
+        }
+
+        var rawOtp = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
+        await db.SaveChangesAsync(ct);
+
+        await auditLogger.LogAsync(
+            "AUTH_OTP_RESENT", "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            cancellationToken: ct);
+
+        return _auth.DemoOtpEnabled ? rawOtp : null;
+    }
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    {
+        var user = await FindUserWithRolesAsync(request.Identifier, ct);
+        if (user is null)
+        {
+            await auditLogger.LogAsync(
+                "AUTH_LOGIN_FAILED", "User", null,
+                metadata: new { reason = "user_not_found" },
+                cancellationToken: ct);
+            throw new UnauthorizedAppException(
+                "Invalid credentials.",
+                "بيانات الدخول غير صحيحة.");
+        }
+
+        if (!user.IsActive)
+        {
+            throw new ForbiddenAppException(
+                "This account has been deactivated. Contact the site administrator.",
+                "تم تعطيل هذا الحساب. يرجى التواصل مع إدارة الموقع.");
+        }
+
+        if (user.LockoutUntil.HasValue && user.LockoutUntil.Value > DateTimeOffset.UtcNow)
+        {
+            var remainingMin = Math.Max(1, (int)Math.Ceiling((user.LockoutUntil.Value - DateTimeOffset.UtcNow).TotalMinutes));
+            throw new UnauthorizedAppException(
+                $"Account temporarily locked due to repeated failed attempts. Try again in {remainingMin} minute(s).",
+                $"تم قفل الحساب مؤقتاً بسبب محاولات دخول فاشلة متكررة. حاول بعد {remainingMin} دقيقة.");
+        }
+
+        if (!passwordHasher.Verify(request.Password, user.PasswordHash))
+        {
+            user.FailedLoginAttempts++;
+            if (user.FailedLoginAttempts >= _auth.MaxFailedLogins)
+            {
+                user.LockoutUntil = DateTimeOffset.UtcNow.AddMinutes(_auth.LockoutMinutes);
+                user.FailedLoginAttempts = 0;
+                await db.SaveChangesAsync(ct);
+                await auditLogger.LogAsync(
+                    "AUTH_LOCKED_OUT", "User", user.Id.ToString(),
+                    actorUserId: user.Id,
+                    metadata: new { lockoutMinutes = _auth.LockoutMinutes },
+                    cancellationToken: ct);
+                throw new UnauthorizedAppException(
+                    $"Account locked for {_auth.LockoutMinutes} minutes due to repeated failed attempts.",
+                    $"تم قفل الحساب لمدة {_auth.LockoutMinutes} دقيقة بسبب محاولات دخول فاشلة متكررة.");
+            }
+
+            await db.SaveChangesAsync(ct);
+            await auditLogger.LogAsync(
+                "AUTH_LOGIN_FAILED", "User", user.Id.ToString(),
+                actorUserId: user.Id,
+                metadata: new { attempts = user.FailedLoginAttempts },
+                cancellationToken: ct);
+            throw new UnauthorizedAppException(
+                "Invalid credentials.",
+                "بيانات الدخول غير صحيحة.");
+        }
+
+        if (!user.IsEmailVerified)
+        {
+            throw new ForbiddenAppException(
+                "Please verify your account using the 6-digit OTP code before signing in.",
+                "يرجى تفعيل حسابك باستخدام رمز التأكيد المكوّن من 6 أرقام قبل تسجيل الدخول.");
+        }
+
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntil = null;
+        user.LastLoginAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+
+        var response = await IssueTokenPairAsync(user, ct);
+        await auditLogger.LogAsync(
+            "AUTH_LOGIN", "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            cancellationToken: ct);
+
+        return response;
+    }
+
+    public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken ct = default)
+    {
+        var tokenHash = tokenService.HashSecret(request.RefreshToken);
+        var stored = await db.RefreshTokens
+            .Include(rt => rt.User)
+                .ThenInclude(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                        .ThenInclude(r => r.RolePermissions)
+                            .ThenInclude(rp => rp.Permission)
+            .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, ct);
+
+        if (stored is null)
+        {
+            throw new UnauthorizedAppException(
+                "Invalid refresh token.",
+                "رمز التحديث غير صالح.");
+        }
+
+        // Reuse Detection: a revoked refresh token being presented again may indicate token theft!
+        if (stored.IsRevoked)
+        {
+            await RevokeAllUserTokensAsync(stored.UserId, ct);
+            await auditLogger.LogAsync(
+                "AUTH_REFRESH_REUSE_DETECTED", "RefreshToken", stored.Id.ToString(),
+                actorUserId: stored.UserId,
+                metadata: new { action = "revoked_all_sessions" },
+                cancellationToken: ct);
+            throw new UnauthorizedAppException(
+                "Refresh token reuse detected. All active sessions were revoked for security.",
+                "تم رصد إعادة استخدام غير مصرح لرمز التحديث. تم إنهاء جميع الجلسات لحماية حسابك.");
+        }
+
+        if (stored.IsExpired || !stored.User.IsActive)
+        {
+            stored.RevokedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            throw new UnauthorizedAppException(
+                "Session expired. Please sign in again.",
+                "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.");
+        }
+
+        var nextRefresh = tokenService.GenerateRefreshToken();
+        var nextEntity = new RefreshToken
+        {
+            UserId = stored.UserId,
+            TokenHash = nextRefresh.TokenHash,
+            ExpiresAt = nextRefresh.ExpiresAt,
+            CreatedByIp = currentUser.IpAddress,
+            UserAgent = currentUser.UserAgent
+        };
+        db.RefreshTokens.Add(nextEntity);
+
+        stored.RevokedAt = DateTimeOffset.UtcNow;
+        stored.ReplacedByTokenId = nextEntity.Id;
+        await db.SaveChangesAsync(ct);
+
+        var (roles, permissions) = ExtractRbac(stored.User);
+        var access = tokenService.GenerateAccessToken(
+            stored.User.Id, stored.User.Username, stored.User.Email, roles, permissions);
+
+        return new AuthResponse(
+            access.Token,
+            access.ExpiresAt,
+            nextRefresh.RawToken,
+            nextRefresh.ExpiresAt,
+            MapUserDto(stored.User, roles, permissions));
+    }
+
+    public async Task LogoutAsync(LogoutRequest request, CancellationToken ct = default)
+    {
+        if (!string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            var hash = tokenService.HashSecret(request.RefreshToken);
+            var stored = await db.RefreshTokens.FirstOrDefaultAsync(rt => rt.TokenHash == hash, ct);
+            if (stored is not null && !stored.IsRevoked)
+            {
+                stored.RevokedAt = DateTimeOffset.UtcNow;
+                await db.SaveChangesAsync(ct);
+                await auditLogger.LogAsync(
+                    "AUTH_LOGOUT", "User", stored.UserId.ToString(),
+                    actorUserId: stored.UserId,
+                    cancellationToken: ct);
+            }
+        }
+    }
+
+    public async Task LogoutAllAsync(Guid userId, CancellationToken ct = default)
+    {
+        await RevokeAllUserTokensAsync(userId, ct);
+        await auditLogger.LogAsync(
+            "AUTH_LOGOUT_ALL", "User", userId.ToString(),
+            actorUserId: userId,
+            cancellationToken: ct);
+    }
+
+    public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+            ?? throw new NotFoundAppException("User not found.", "المستخدم غير موجود.");
+
+        if (!passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            throw new BadRequestException(
+                "Current password is incorrect.",
+                "كلمة المرور الحالية غير صحيحة.");
+        }
+
+        user.PasswordHash = passwordHasher.Hash(request.NewPassword);
+        await RevokeAllUserTokensAsync(userId, ct);
+        await db.SaveChangesAsync(ct);
+
+        await auditLogger.LogAsync(
+            "AUTH_PASSWORD_CHANGED", "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            cancellationToken: ct);
+    }
+
+    public async Task<CurrentUserDto> GetCurrentUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await db.Users
+            .AsNoTracking()
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                    .ThenInclude(r => r.RolePermissions)
+                        .ThenInclude(rp => rp.Permission)
+            .FirstOrDefaultAsync(u => u.Id == userId, ct)
+            ?? throw new NotFoundAppException("User not found.", "المستخدم غير موجود.");
+
+        var (roles, permissions) = ExtractRbac(user);
+        return MapUserDto(user, roles, permissions);
+    }
+
+    private string CreateOtpEntity(Guid userId, OtpPurpose purpose)
+    {
+        var rawCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        db.OtpCodes.Add(new OtpCode
+        {
+            UserId = userId,
+            Purpose = purpose,
+            CodeHash = tokenService.HashSecret(rawCode),
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(_auth.OtpExpiryMinutes),
+            Attempts = 0
+        });
+        return rawCode;
+    }
+
+    private async Task<User?> FindUserWithRolesAsync(string identifier, CancellationToken ct)
+    {
+        var raw = identifier.Trim().ToLowerInvariant();
+        var asUsername = NormalizeUsername(raw);
+
+        return await db.Users
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                    .ThenInclude(r => r.RolePermissions)
+                        .ThenInclude(rp => rp.Permission)
+            .FirstOrDefaultAsync(u => u.Email == raw || u.Username == asUsername, ct);
+    }
+
+    private async Task<AuthResponse> IssueTokenPairAsync(User user, CancellationToken ct)
+    {
+        var (roles, permissions) = ExtractRbac(user);
+        var access = tokenService.GenerateAccessToken(user.Id, user.Username, user.Email, roles, permissions);
+        var refresh = tokenService.GenerateRefreshToken();
+
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            UserId = user.Id,
+            TokenHash = refresh.TokenHash,
+            ExpiresAt = refresh.ExpiresAt,
+            CreatedByIp = currentUser.IpAddress,
+            UserAgent = currentUser.UserAgent
+        });
+        await db.SaveChangesAsync(ct);
+
+        return new AuthResponse(
+            access.Token,
+            access.ExpiresAt,
+            refresh.RawToken,
+            refresh.ExpiresAt,
+            MapUserDto(user, roles, permissions));
+    }
+
+    private async Task RevokeAllUserTokensAsync(Guid userId, CancellationToken ct)
+    {
+        var active = await db.RefreshTokens
+            .Where(rt => rt.UserId == userId && rt.RevokedAt == null)
+            .ToListAsync(ct);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var rt in active)
+        {
+            rt.RevokedAt = now;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static (string[] Roles, string[] Permissions) ExtractRbac(User user)
+    {
+        var roles = user.UserRoles
+            .Select(ur => ur.Role.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x)
+            .ToArray();
+
+        var permissions = user.UserRoles
+            .SelectMany(ur => ur.Role.RolePermissions)
+            .Select(rp => rp.Permission.Code)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x)
+            .ToArray();
+
+        return (roles, permissions);
+    }
+
+    private static CurrentUserDto MapUserDto(User user, string[] roles, string[] permissions) =>
+        new(
+            user.Id,
+            user.FullName,
+            user.Username,
+            user.Email,
+            user.Major,
+            user.PreferredLang,
+            user.IsEmailVerified,
+            roles,
+            permissions,
+            user.LastLoginAt);
+
+    private static string NormalizeUsername(string raw)
+    {
+        var cleaned = raw.Trim().ToLowerInvariant().TrimStart('@');
+        return "@" + cleaned;
+    }
+}

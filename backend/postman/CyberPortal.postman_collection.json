@@ -1,0 +1,199 @@
+{
+  "info": {
+    "name": "CyberPortal API v1 (63 Endpoints)",
+    "description": "University Cybersecurity Awareness Portal — ASP.NET Core 8 + PostgreSQL (Supabase) + JWT + RBAC + SignalR",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5080/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "conversationId", "value": "" },
+    { "key": "quizSlug", "value": "cyber-awareness-v1" },
+    { "key": "testEmail", "value": "student1@example.edu.jo" },
+    { "key": "testUsername", "value": "@student1" },
+    { "key": "testPassword", "value": "StrongP@ss2026!" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Health",
+      "item": [
+        { "name": "API Health", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Database Health (Supabase)", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health/db" } }
+      ]
+    },
+    {
+      "name": "2. Auth (JWT + OTP + Refresh)",
+      "item": [
+        {
+          "name": "Register Student",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Test Student\",\n  \"username\": \"{{testUsername}}\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"major\": \"Computer Science\",\n  \"preferredLang\": \"ar\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Verify OTP (Saves Tokens)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.accessToken) { pm.collectionVariables.set('accessToken', j.data.accessToken); pm.collectionVariables.set('refreshToken', j.data.refreshToken); }"] }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"identifier\": \"{{testEmail}}\",\n  \"otpCode\": \"123456\"\n}" },
+            "url": "{{baseUrl}}/auth/verify-otp"
+          }
+        },
+        {
+          "name": "Login (Saves Tokens)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.accessToken) { pm.collectionVariables.set('accessToken', j.data.accessToken); pm.collectionVariables.set('refreshToken', j.data.refreshToken); }"] }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"identifier\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Refresh Token Rotation (Saves New Pair)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.accessToken) { pm.collectionVariables.set('accessToken', j.data.accessToken); pm.collectionVariables.set('refreshToken', j.data.refreshToken); }"] }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        { "name": "Me (Current User & RBAC)", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        { "name": "Logout All Devices", "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout-all" } }
+      ]
+    },
+    {
+      "name": "3. Users",
+      "item": [
+        { "name": "Get My Profile", "request": { "method": "GET", "url": "{{baseUrl}}/users/me/profile" } },
+        { "name": "Lookup @username", "request": { "method": "GET", "url": "{{baseUrl}}/users/lookup?username=@student1" } }
+      ]
+    },
+    {
+      "name": "4. Checklists",
+      "item": [
+        { "name": "Get All Checklists", "request": { "method": "GET", "url": "{{baseUrl}}/checklists" } },
+        { "name": "Get Progress", "request": { "method": "GET", "url": "{{baseUrl}}/checklists/progress" } },
+        { "name": "Reset Progress", "request": { "method": "POST", "url": "{{baseUrl}}/checklists/reset" } }
+      ]
+    },
+    {
+      "name": "5. Scams & FAQ CMS",
+      "item": [
+        { "name": "Get Categories", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/scams/categories" } },
+        { "name": "Search Articles", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/scams?category=all&search=wifi&page=1&pageSize=20" } }
+      ]
+    },
+    {
+      "name": "6. Quizzes",
+      "item": [
+        { "name": "List Quizzes", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/quizzes" } },
+        { "name": "Get Quiz (No Answers Exposed)", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/quizzes/{{quizSlug}}" } },
+        { "name": "Get My Attempts", "request": { "method": "GET", "url": "{{baseUrl}}/quizzes/attempts/me" } }
+      ]
+    },
+    {
+      "name": "7. Password Stats (Zero-Knowledge)",
+      "item": [
+        {
+          "name": "Record Anonymized Stat",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"length\": 16,\n  \"entropyBits\": 92,\n  \"strengthLevel\": 4,\n  \"hasUpper\": true,\n  \"hasLower\": true,\n  \"hasDigit\": true,\n  \"hasSymbol\": true\n}" },
+            "url": "{{baseUrl}}/password-stats"
+          }
+        },
+        { "name": "Get My Summary", "request": { "method": "GET", "url": "{{baseUrl}}/password-stats/me/summary" } }
+      ]
+    },
+    {
+      "name": "8. Direct Chat (@username)",
+      "item": [
+        { "name": "List My Conversations", "request": { "method": "GET", "url": "{{baseUrl}}/conversations" } },
+        {
+          "name": "Start Chat by @username",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('conversationId', j.data.id);"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"targetUsername\": \"@owner\"\n}" },
+            "url": "{{baseUrl}}/conversations"
+          }
+        },
+        { "name": "Get Messages", "request": { "method": "GET", "url": "{{baseUrl}}/conversations/{{conversationId}}/messages?limit=40" } },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"body\": \"Hello from Postman!\"\n}" },
+            "url": "{{baseUrl}}/conversations/{{conversationId}}/messages"
+          }
+        },
+        { "name": "Share Server-Computed Checklist Score", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"lang\": \"ar\"\n}" }, "url": "{{baseUrl}}/conversations/{{conversationId}}/share-checklist-score" } }
+      ]
+    },
+    {
+      "name": "9. Cyber AI Assistant",
+      "item": [
+        {
+          "name": "Ask Cyber AI",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"question\": \"كيف أنشئ كلمة مرور قوية؟\",\n  \"lang\": \"ar\"\n}" },
+            "url": "{{baseUrl}}/ai/chat"
+          }
+        },
+        { "name": "List My AI Sessions", "request": { "method": "GET", "url": "{{baseUrl}}/ai/sessions" } }
+      ]
+    },
+    {
+      "name": "10. SuperAdmin Governance",
+      "item": [
+        { "name": "Dashboard Stats", "request": { "method": "GET", "url": "{{baseUrl}}/admin/dashboard/stats" } },
+        { "name": "List Users (Sanitized)", "request": { "method": "GET", "url": "{{baseUrl}}/admin/users?page=1&pageSize=20" } },
+        { "name": "List Roles & Permissions", "request": { "method": "GET", "url": "{{baseUrl}}/admin/roles" } },
+        { "name": "Audit Logs", "request": { "method": "GET", "url": "{{baseUrl}}/admin/audit-logs?page=1&pageSize=30" } },
+        { "name": "Export Safe JSON", "request": { "method": "GET", "url": "{{baseUrl}}/admin/export/json" } }
+      ]
+    }
+  ]
+}
