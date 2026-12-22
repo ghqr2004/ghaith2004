@@ -110,6 +110,14 @@
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--heading-color);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 .auth-error-msg,
 .auth-success-msg {
   display: none;

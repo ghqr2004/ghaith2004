@@ -48,14 +48,38 @@ window.PortalApi = (function () {
     if (!payload) {
       return isAr ? ('خطأ في الاتصال بالخادم (HTTP ' + status + ')') : ('Server error (HTTP ' + status + ')');
     }
-    if (isAr && payload.messageAr) return payload.messageAr;
     if (payload.errors && typeof payload.errors === 'object') {
-      var firstKey = Object.keys(payload.errors)[0];
-      if (firstKey && payload.errors[firstKey] && payload.errors[firstKey].length) {
-        return payload.errors[firstKey][0];
+      var details = [];
+      Object.keys(payload.errors).forEach(function (field) {
+        var arr = payload.errors[field];
+        if (Array.isArray(arr) && arr.length) {
+          arr.forEach(function (msg) {
+            details.push(translateValidationHint(msg, isAr));
+          });
+        }
+      });
+      if (details.length) {
+        return details.join(' • ');
       }
     }
+    if (isAr && payload.messageAr) return payload.messageAr;
     return payload.detail || payload.message || (isAr ? 'حدث خطأ غير متوقع.' : 'Unexpected error occurred.');
+  }
+
+  function translateValidationHint(msg, isAr) {
+    if (!isAr || !msg) return msg;
+    var map = {
+      'Password must be at least 8 characters long.': 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.',
+      'Password must contain at least one uppercase letter.': 'كلمة المرور يجب أن تحتوي على حرف إنجليزي كبير (A-Z).',
+      'Password must contain at least one lowercase letter.': 'كلمة المرور يجب أن تحتوي على حرف إنجليزي صغير (a-z).',
+      'Password must contain at least one digit.': 'كلمة المرور يجب أن تحتوي على رقم (0-9).',
+      'Password must contain at least one special symbol.': 'كلمة المرور يجب أن تحتوي على رمز خاص مثل (!@#$%).',
+      'Please provide a valid email address.': 'يرجى إدخال بريد إلكتروني صحيح.',
+      'Username must be 3–32 characters using letters, numbers, \'.\', \'_\', or \'-\'.': 'اسم المستخدم يجب أن يكون 3–32 حرفاً إنجليزياً أو أرقاماً بدون مسافات.',
+      'Full name is required.': 'الاسم الكامل مطلوب.',
+      'OTP code must be exactly 6 digits.': 'رمز التأكيد يجب أن يكون 6 أرقام بالضبط.'
+    };
+    return map[msg] || msg;
   }
 
   async function tryRefreshTokens() {
