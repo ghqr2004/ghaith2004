@@ -194,10 +194,13 @@
       </button>
     </div>
 
-    <!-- Global User Notification Banner: Owner Contact Request Status -->
+    <!-- Global User Notification Banner: Owner Contact Request Status (One-time on approval) -->
     <div id="globalOwnerRequestBanner" class="privacy-lock-banner" style="display: none; margin-bottom: 18px; border-width: 1px;">
       <div id="globalOwnerRequestText" class="privacy-lock-text" style="font-weight: 600;"></div>
-      <button type="button" id="globalOpenOwnerChatBtn" class="btn-primary" style="display: none; padding: 7px 14px; font-size: 0.84rem;">💬 فتح المحادثة</button>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="globalOpenOwnerChatBtn" class="btn-primary" style="display: none; padding: 7px 14px; font-size: 0.84rem;">💬 فتح المحادثة</button>
+        <button type="button" id="dismissOwnerBannerBtn" class="btn-reset" style="display: none; padding: 7px 12px; font-size: 0.82rem;" title="Dismiss">✕</button>
+      </div>
     </div>
 
     <!-- Entry Area: Independent Pages Directory -->
@@ -548,10 +551,7 @@
         </form>
         <div id="p2pLookupFeedback" style="font-size: 0.85rem; margin-bottom: 12px; display: none;"></div>
 
-        <!-- Owner Contact Request Gate Box (shown when trying to contact Owner or checking status) -->
-        <div id="ownerRequestStatusBox" class="privacy-lock-banner" style="display: none; margin-bottom: 14px; border-color: var(--warning-color);">
-          <div id="ownerRequestStatusText" class="privacy-lock-text"></div>
-        </div>
+        <!-- Owner Contact Request Gate Form (shown only when trying to contact Owner) -->
         <form id="ownerContactRequestForm" class="p2p-connect-bar" style="display: none; border-color: var(--primary-color);">
           <div style="font-weight: 700; font-size: 0.9rem; color: var(--primary-color); width: 100%;" id="ownerReqFormTitle">
             📩 طلب التواصل مع المالك | Request to Contact Site Owner
@@ -562,7 +562,7 @@
 
         <div class="owner-dashboard-grid">
           <aside class="owner-users-sidebar">
-            <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;" data-i18n="p2p_my_threads_title">📂 My Active Conversations</div>
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;" data-i18n="p2p_my_threads_title">📂 Conversations Archive</div>
             <div id="memberThreadsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
           </aside>
 
@@ -605,8 +605,11 @@
           </table>
         </div>
 
-        <h3 style="font-size: 1.15rem; color: var(--warning-color); margin-bottom: 10px;" id="ownerRequestsHeading">📩 طلبات التواصل الواردة (لا تُفتح المحادثة معك إلا بعد موافقتك)</h3>
-        <div id="ownerContactRequestsList" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px;"></div>
+        <!-- Hidden automatically when there are no Pending requests -->
+        <div id="ownerContactRequestsSection" style="display: none; margin-bottom: 22px;">
+          <h3 style="font-size: 1.15rem; color: var(--warning-color); margin-bottom: 10px;" id="ownerRequestsHeading">📩 طلبات التواصل الواردة (بانتظار موافقتك)</h3>
+          <div id="ownerContactRequestsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
 
         <h3 style="font-size: 1.15rem; color: var(--primary-color); margin-bottom: 10px;" data-i18n="owner_inbox_title">📨 All Site Conversations Monitor (Visible Only to Owner)</h3>
         <div class="owner-dashboard-grid">
@@ -712,7 +715,7 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261222f"></script>
+  <script src="i18n-data.js?v=20261222h"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js?v=20261222"></script>
   <script src="password-analyzer.js?v=20261222"></script>
@@ -722,7 +725,7 @@
   <script src="navigation.js?v=20261222"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261222"></script>
-  <script src="chat-p2p.js?v=20261222g"></script>
+  <script src="chat-p2p.js?v=20261222h"></script>
   <script src="ai-assistant.js?v=20261222"></script>
   <script src="main.js"></script>
 </body>
