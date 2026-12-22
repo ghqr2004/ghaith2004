@@ -382,6 +382,8 @@ window.PortalChatP2P = (function () {
 
         try {
           var conv = await window.PortalApi.post('/conversations', { targetUsername: target });
+          var reqFormOnOk = document.getElementById('ownerContactRequestForm');
+          if (reqFormOnOk) reqFormOnOk.style.display = 'none';
           activeConvId = conv.id;
           activePeer = conv.peerUsername;
           if (fb) {
