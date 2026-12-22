@@ -10,6 +10,26 @@ window.PortalChatP2P = (function () {
   var ownerSelectedConvId = null;
   var ownerSelectedTitle = '';
   var dbConnected = false;
+  var pollTimer = null;
+
+  function isCommunityVisible() {
+    var sec = document.getElementById('community');
+    return Boolean(sec && !sec.classList.contains('portal-section-hidden'));
+  }
+
+  function startAutoPoll() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      var sess = window.PortalAuth ? window.PortalAuth.getSession() : null;
+      if (!sess || !isCommunityVisible() || document.hidden) return;
+      if (sess.isOwner) {
+        renderOwnerDashboard();
+      } else {
+        renderMemberThreads();
+        if (activeConvId) renderMemberMessages(sess.username);
+      }
+    }, 5000);
+  }
 
   function formatTime(iso) {
     try {
@@ -117,13 +137,14 @@ window.PortalChatP2P = (function () {
           (isAr ? 'ابدأ المحادثة بأول رسالة!' : 'Send the first message to start chatting!') + '</div>';
         return;
       }
+      var wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
       box.innerHTML = msgs.map(function (m) {
         var isSelf = m.senderUsername === myUsername;
         return '<div class="chat-msg ' + (isSelf ? 'self' : 'other') + '">' +
           '<div class="chat-msg-meta">' + esc(m.senderUsername) + ' • ' + esc(formatTime(m.createdAt)) + '</div>' +
           '<div>' + esc(m.body) + '</div></div>';
       }).join('');
-      box.scrollTop = box.scrollHeight;
+      if (wasNearBottom) box.scrollTop = box.scrollHeight;
     } catch (err) {
       box.textContent = err.message;
     }
@@ -318,6 +339,7 @@ window.PortalChatP2P = (function () {
     window.addEventListener('portal:langChanged', render);
 
     render();
+    startAutoPoll();
   }
 
   return { init: init, refresh: render };

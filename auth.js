@@ -82,9 +82,12 @@ window.PortalAuth = (function () {
     var isReg = mode === 'register';
     var isOwner = mode === 'owner';
 
-    document.getElementById('tabLoginBtn').classList.toggle('active', isLogin);
-    document.getElementById('tabRegisterBtn').classList.toggle('active', isReg);
-    document.getElementById('tabOwnerBtn').classList.toggle('active', isOwner);
+    var tabLogin = document.getElementById('tabLoginBtn');
+    var tabReg = document.getElementById('tabRegisterBtn');
+    var tabOwner = document.getElementById('tabOwnerBtn');
+    if (tabLogin) tabLogin.classList.toggle('active', isLogin);
+    if (tabReg) tabReg.classList.toggle('active', isReg);
+    if (tabOwner) tabOwner.classList.toggle('active', isOwner);
 
     document.getElementById('authNameGroup').style.display = isReg ? 'block' : 'none';
     document.getElementById('authUsernameGroup').style.display = isReg ? 'block' : 'none';
@@ -148,7 +151,10 @@ window.PortalAuth = (function () {
     clearAlerts();
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
     var submitBtn = document.getElementById('authSubmitBtn');
-    if (submitBtn) submitBtn.disabled = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = isAr ? '⏳ جاري التحقق...' : '⏳ Please wait...';
+    }
 
     try {
       if (mode === 'register' && pendingIdentifier) {
@@ -222,7 +228,10 @@ window.PortalAuth = (function () {
     } catch (err) {
       showError(err.message || (isAr ? 'حدث خطأ أثناء المصادقة.' : 'Authentication failed.'));
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        updateSubmitButtonLabel();
+      }
     }
   }
 
@@ -238,10 +247,18 @@ window.PortalAuth = (function () {
   }
 
   function init() {
-    document.getElementById('tabLoginBtn').addEventListener('click', function () { setMode('login'); });
-    document.getElementById('tabRegisterBtn').addEventListener('click', function () { setMode('register'); });
-    document.getElementById('tabOwnerBtn').addEventListener('click', function () { setMode('owner'); });
+    var tabLogin = document.getElementById('tabLoginBtn');
+    var tabReg = document.getElementById('tabRegisterBtn');
+    var tabOwner = document.getElementById('tabOwnerBtn');
+    if (tabLogin) tabLogin.addEventListener('click', function () { setMode('login'); });
+    if (tabReg) tabReg.addEventListener('click', function () { setMode('register'); });
+    if (tabOwner) tabOwner.addEventListener('click', function () { setMode('owner'); });
     document.getElementById('portalAuthForm').addEventListener('submit', handleSubmit);
+
+    // Silent warm-up ping so Render free instance wakes up while user types credentials
+    if (window.PortalApi) {
+      window.PortalApi.get('/health', { skipAuth: true }).catch(function () {});
+    }
 
     var logoutBtn = document.getElementById('openAuthModalBtn');
     if (logoutBtn) logoutBtn.addEventListener('click', logout);
