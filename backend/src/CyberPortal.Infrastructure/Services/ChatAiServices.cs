@@ -17,21 +17,41 @@ public sealed class ConversationService(
 {
     public async Task<IReadOnlyList<ConversationSummaryDto>> GetMyConversationsAsync(Guid userId, CancellationToken ct = default)
     {
-        var myParticipants = await db.ConversationParticipants
+        // Flat, cycle-free queries (zero EF Core Include cycles, zero SQL GroupBy translation issues, zero N+1!)
+        var myRows = await db.ConversationParticipants
             .AsNoTracking()
             .Where(p => p.UserId == userId)
-            .Include(p => p.Conversation)
-                .ThenInclude(c => c.Participants)
-                    .ThenInclude(cp => cp.User)
-            .OrderByDescending(p => p.Conversation.LastMessageAt ?? p.Conversation.CreatedAt)
+            .Select(p => new { p.ConversationId, p.LastReadAt })
             .ToListAsync(ct);
 
-        if (myParticipants.Count == 0)
+        if (myRows.Count == 0)
             return [];
 
-        var convIds = myParticipants.Select(p => p.ConversationId).ToList();
+        var convIds = myRows.Select(r => r.ConversationId).Distinct().ToList();
+        var readMap = myRows.ToDictionary(r => r.ConversationId, r => r.LastReadAt);
 
-        // Single safe query (avoids EF Core GroupBy().First() translation errors & N+1 CountAsync calls)
+        var convMeta = await db.Conversations
+            .AsNoTracking()
+            .Where(c => convIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.LastMessageAt, c.CreatedAt })
+            .ToListAsync(ct);
+
+        var peerRows = await db.ConversationParticipants
+            .AsNoTracking()
+            .Where(p => convIds.Contains(p.ConversationId) && p.UserId != userId)
+            .Select(p => new
+            {
+                p.ConversationId,
+                p.UserId,
+                p.User.Username,
+                p.User.FullName
+            })
+            .ToListAsync(ct);
+
+        var peerMap = peerRows
+            .GroupBy(p => p.ConversationId)
+            .ToDictionary(g => g.Key, g => g.First());
+
         var allMsgs = await db.Messages
             .AsNoTracking()
             .Where(m => convIds.Contains(m.ConversationId))
@@ -43,29 +63,30 @@ public sealed class ConversationService(
             .GroupBy(m => m.ConversationId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        var result = new List<ConversationSummaryDto>(myParticipants.Count);
+        var result = new List<ConversationSummaryDto>(convMeta.Count);
 
-        foreach (var mp in myParticipants)
+        foreach (var conv in convMeta)
         {
-            var peer = mp.Conversation.Participants.FirstOrDefault(cp => cp.UserId != userId)?.User;
-            if (peer is null) continue;
+            if (!peerMap.TryGetValue(conv.Id, out var peer))
+                continue;
 
-            msgsByConv.TryGetValue(mp.ConversationId, out var convMsgs);
+            readMap.TryGetValue(conv.Id, out var lastReadAt);
+            msgsByConv.TryGetValue(conv.Id, out var convMsgs);
             var lastMsg = convMsgs is { Count: > 0 } ? convMsgs[0] : null;
             var unread = convMsgs is null
                 ? 0
                 : convMsgs.Count(m =>
                     m.SenderId != userId &&
                     !m.IsDeleted &&
-                    (mp.LastReadAt == null || m.CreatedAt > mp.LastReadAt));
+                    (lastReadAt == null || m.CreatedAt > lastReadAt));
 
             var preview = lastMsg is null
                 ? null
                 : (lastMsg.IsDeleted ? "[deleted]" : (lastMsg.Body.Length > 80 ? lastMsg.Body[..80] + "…" : lastMsg.Body));
 
             result.Add(new ConversationSummaryDto(
-                mp.ConversationId, peer.Id, peer.Username, peer.FullName,
-                preview, lastMsg?.CreatedAt ?? mp.Conversation.LastMessageAt, unread));
+                conv.Id, peer.UserId, peer.Username, peer.FullName,
+                preview, lastMsg?.CreatedAt ?? conv.LastMessageAt ?? conv.CreatedAt, unread));
         }
 
         return result
