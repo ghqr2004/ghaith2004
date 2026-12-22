@@ -382,6 +382,112 @@ public sealed class AdminService(
         return JsonSerializer.Serialize(snapshot, PrettyJson);
     }
 
+    public async Task<IReadOnlyList<OwnerContactRequestDto>> GetOwnerContactRequestsAsync(
+        ContactRequestStatus? status,
+        CancellationToken ct = default)
+    {
+        var q = db.OwnerContactRequests
+            .AsNoTracking()
+            .Include(r => r.Requester)
+            .AsQueryable();
+
+        if (status.HasValue)
+            q = q.Where(r => r.Status == status.Value);
+
+        var rows = await q
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(ct);
+
+        return rows.Select(r => new OwnerContactRequestDto(
+            r.Id, r.RequesterId, r.Requester.Username, r.Requester.FullName,
+            r.Reason, r.Status, r.ConversationId, r.CreatedAt, r.ReviewedAt)).ToList();
+    }
+
+    public async Task<OwnerContactRequestDto> ApproveOwnerContactRequestAsync(
+        Guid requestId,
+        Guid actorUserId,
+        CancellationToken ct = default)
+    {
+        var req = await db.OwnerContactRequests
+            .Include(r => r.Requester)
+            .FirstOrDefaultAsync(r => r.Id == requestId, ct)
+            ?? throw new NotFoundAppException("Contact request not found.", "طلب التواصل غير موجود.");
+
+        // Ensure a single direct conversation between Owner and Requester exists
+        var sa = actorUserId.ToString("D");
+        var sb = req.RequesterId.ToString("D");
+        var pairKey = string.CompareOrdinal(sa, sb) < 0 ? $"{sa}:{sb}" : $"{sb}:{sa}";
+
+        var conv = await db.Conversations.FirstOrDefaultAsync(c => c.PairKey == pairKey, ct);
+        if (conv is null)
+        {
+            conv = new Conversation
+            {
+                PairKey = pairKey,
+                Participants =
+                [
+                    new ConversationParticipant { UserId = actorUserId },
+                    new ConversationParticipant { UserId = req.RequesterId }
+                ]
+            };
+            db.Conversations.Add(conv);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        if (req.Status != ContactRequestStatus.Approved)
+        {
+            req.Status = ContactRequestStatus.Approved;
+            req.ReviewedById = actorUserId;
+            req.ReviewedAt = now;
+            req.ConversationId = conv.Id;
+
+            db.Messages.Add(new Message
+            {
+                ConversationId = conv.Id,
+                SenderId = actorUserId,
+                MessageType = MessageType.SystemNotice,
+                Body = "✅ تمت الموافقة على طلب التواصل مع المالك. يمكنك الآن إرسال رسالتك هنا. | Your request to contact the Site Owner has been approved. You may now send messages here.",
+                CreatedAt = now,
+                UpdatedAt = now
+            });
+            conv.LastMessageAt = now;
+            await db.SaveChangesAsync(ct);
+        }
+
+        await auditLogger.LogAsync(
+            "OWNER_REQUEST_APPROVED", "OwnerContactRequest", req.Id.ToString(), actorUserId,
+            new { requester = req.Requester.Username, conversationId = conv.Id }, ct);
+
+        return new OwnerContactRequestDto(
+            req.Id, req.RequesterId, req.Requester.Username, req.Requester.FullName,
+            req.Reason, req.Status, req.ConversationId, req.CreatedAt, req.ReviewedAt);
+    }
+
+    public async Task<OwnerContactRequestDto> RejectOwnerContactRequestAsync(
+        Guid requestId,
+        Guid actorUserId,
+        CancellationToken ct = default)
+    {
+        var req = await db.OwnerContactRequests
+            .Include(r => r.Requester)
+            .FirstOrDefaultAsync(r => r.Id == requestId, ct)
+            ?? throw new NotFoundAppException("Contact request not found.", "طلب التواصل غير موجود.");
+
+        req.Status = ContactRequestStatus.Rejected;
+        req.ReviewedById = actorUserId;
+        req.ReviewedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+
+        await auditLogger.LogAsync(
+            "OWNER_REQUEST_REJECTED", "OwnerContactRequest", req.Id.ToString(), actorUserId,
+            new { requester = req.Requester.Username }, ct);
+
+        return new OwnerContactRequestDto(
+            req.Id, req.RequesterId, req.Requester.Username, req.Requester.FullName,
+            req.Reason, req.Status, req.ConversationId, req.CreatedAt, req.ReviewedAt);
+    }
+
     private static AdminUserDto MapAdminUser(User u) =>
         new(
             u.Id, u.FullName, u.Username, u.Email, u.Major, u.PreferredLang,

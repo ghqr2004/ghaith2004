@@ -89,4 +89,7 @@ public interface IAdminService
     Task<MessageDto> ReplyAsAdminAsync(Guid conversationId, string body, Guid actorUserId, CancellationToken ct = default);
     Task<PagedResult<AuditLogDto>> GetAuditLogsAsync(AuditLogQuery query, CancellationToken ct = default);
     Task<string> ExportSafeDatabaseJsonAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<IReadOnlyList<OwnerContactRequestDto>> GetOwnerContactRequestsAsync(ContactRequestStatus? status, CancellationToken ct = default);
+    Task<OwnerContactRequestDto> ApproveOwnerContactRequestAsync(Guid requestId, Guid actorUserId, CancellationToken ct = default);
+    Task<OwnerContactRequestDto> RejectOwnerContactRequestAsync(Guid requestId, Guid actorUserId, CancellationToken ct = default);
 }

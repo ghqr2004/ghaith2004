@@ -28,6 +28,19 @@ public sealed record SendMessageRequest(string Body);
 
 public sealed record ShareScoreRequest(string Lang = "en");
 
+public sealed record CreateOwnerContactRequest(string Reason);
+
+public sealed record OwnerContactRequestDto(
+    Guid Id,
+    Guid RequesterId,
+    string RequesterUsername,
+    string RequesterFullName,
+    string Reason,
+    ContactRequestStatus Status,
+    Guid? ConversationId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ReviewedAt);
+
 // ---------------- CYBER AI ASSISTANT ----------------
 public sealed record AiSessionDto(
     Guid Id,

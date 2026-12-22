@@ -6,6 +6,7 @@ using CyberPortal.Application.ChatAi;
 using CyberPortal.Application.Common;
 using CyberPortal.Application.Common.Interfaces;
 using CyberPortal.Domain.Constants;
+using CyberPortal.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 
@@ -146,5 +147,37 @@ public sealed class AdminController(
         var json = await adminService.ExportSafeDatabaseJsonAsync(actorId, ct);
         var fileName = $"cyber-portal-export-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json";
         return File(Encoding.UTF8.GetBytes(json), "application/json", fileName);
+    }
+
+    /// <summary>Lists incoming user requests to contact the Site Owner.</summary>
+    [HttpGet("contact-requests")]
+    [HasPermission(PermissionCodes.ConversationsMonitor)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<OwnerContactRequestDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetContactRequests([FromQuery] ContactRequestStatus? status, CancellationToken ct)
+    {
+        return Ok(ApiResponse<IReadOnlyList<OwnerContactRequestDto>>.Ok(
+            await adminService.GetOwnerContactRequestsAsync(status, ct)));
+    }
+
+    /// <summary>Approves a user's contact request and opens their direct chat with the Owner.</summary>
+    [HttpPost("contact-requests/{requestId:guid}/approve")]
+    [HasPermission(PermissionCodes.ConversationsReplyAsAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<OwnerContactRequestDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ApproveContactRequest(Guid requestId, CancellationToken ct)
+    {
+        var actorId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        var res = await adminService.ApproveOwnerContactRequestAsync(requestId, actorId, ct);
+        return Ok(ApiResponse<OwnerContactRequestDto>.Ok(res, "Contact request approved and chat opened."));
+    }
+
+    /// <summary>Rejects a user's contact request to the Site Owner.</summary>
+    [HttpPost("contact-requests/{requestId:guid}/reject")]
+    [HasPermission(PermissionCodes.ConversationsReplyAsAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<OwnerContactRequestDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RejectContactRequest(Guid requestId, CancellationToken ct)
+    {
+        var actorId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        var res = await adminService.RejectOwnerContactRequestAsync(requestId, actorId, ct);
+        return Ok(ApiResponse<OwnerContactRequestDto>.Ok(res, "Contact request rejected."));
     }
 }

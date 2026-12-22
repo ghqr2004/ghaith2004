@@ -10,6 +10,8 @@ public interface IConversationService
     Task<MessageDto> ShareChecklistScoreAsync(Guid conversationId, Guid senderId, string lang, CancellationToken ct = default);
     Task MarkAsReadAsync(Guid conversationId, Guid userId, CancellationToken ct = default);
     Task DeleteMessageAsync(Guid conversationId, Guid messageId, Guid userId, CancellationToken ct = default);
+    Task<OwnerContactRequestDto> RequestOwnerContactAsync(Guid requesterId, string reason, CancellationToken ct = default);
+    Task<OwnerContactRequestDto?> GetMyOwnerContactRequestAsync(Guid requesterId, CancellationToken ct = default);
 }
 
 public interface IAiAssistantService

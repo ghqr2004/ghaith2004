@@ -38,3 +38,19 @@ public sealed class Message : BaseEntity
     public string Body { get; set; } = string.Empty;
     public bool IsDeleted { get; set; }
 }
+
+public sealed class OwnerContactRequest : BaseEntity
+{
+    public Guid RequesterId { get; set; }
+    public User Requester { get; set; } = null!;
+
+    public string Reason { get; set; } = string.Empty;
+    public ContactRequestStatus Status { get; set; } = ContactRequestStatus.Pending;
+
+    public Guid? ReviewedById { get; set; }
+    public User? ReviewedBy { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+
+    public Guid? ConversationId { get; set; }
+    public Conversation? Conversation { get; set; }
+}

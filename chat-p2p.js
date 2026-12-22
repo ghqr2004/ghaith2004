@@ -77,6 +77,48 @@ window.PortalChatP2P = (function () {
       if (ownerView) ownerView.style.display = 'none';
       await renderMemberThreads();
       await renderMemberMessages(sess.username);
+      await renderMyOwnerRequestStatus();
+    }
+  }
+
+  function isPendingStatus(s) { return s === 1 || s === 'Pending'; }
+  function isApprovedStatus(s) { return s === 2 || s === 'Approved'; }
+  function isRejectedStatus(s) { return s === 3 || s === 'Rejected'; }
+
+  async function renderMyOwnerRequestStatus() {
+    var box = document.getElementById('ownerRequestStatusBox');
+    var txt = document.getElementById('ownerRequestStatusText');
+    var form = document.getElementById('ownerContactRequestForm');
+    if (!box || !txt) return;
+    var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+
+    try {
+      var req = await window.PortalApi.get('/conversations/my-owner-request');
+      if (!req) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'flex';
+      if (isPendingStatus(req.status)) {
+        box.style.borderColor = 'var(--warning-color)';
+        txt.textContent = isAr
+          ? '⏳ طلب التواصل مع المالك قيد الانتظار. لا يمكنك بدء المحادثة حتى يوافق المالك.'
+          : '⏳ Your request to contact the Site Owner is pending approval. Chat will open once approved.';
+        if (form) form.style.display = 'none';
+      } else if (isApprovedStatus(req.status)) {
+        box.style.borderColor = 'var(--success-color)';
+        txt.textContent = isAr
+          ? '✅ تمت موافقة المالك على طلب التواصل! المحادثة المباشرة مفتوحة الآن في قائمة محادثاتك.'
+          : '✅ Your contact request was approved! Direct chat with the Site Owner is now open in your threads.';
+        if (form) form.style.display = 'none';
+      } else if (isRejectedStatus(req.status)) {
+        box.style.borderColor = 'var(--danger-color)';
+        txt.textContent = isAr
+          ? '❌ تم رفض طلب التواصل السابق مع المالك. يمكنك إرسال طلب جديد مع توضيح السبب.'
+          : '❌ Your previous contact request was rejected. You may submit a new request if needed.';
+      }
+    } catch (e) {
+      box.style.display = 'none';
     }
   }
 
@@ -157,6 +199,62 @@ window.PortalChatP2P = (function () {
     var title = document.getElementById('ownerSelectedMemberTitle');
     var isAr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
     var esc = window.PortalApi.escapeHtml;
+
+    // Incoming Owner Contact Requests (Approve / Reject)
+    var reqListEl = document.getElementById('ownerContactRequestsList');
+    if (reqListEl) {
+      try {
+        var reqs = await window.PortalApi.get('/admin/contact-requests');
+        if (!reqs || !reqs.length) {
+          reqListEl.innerHTML = '<div style="font-size:0.86rem;color:var(--text-muted);padding:10px 14px;background:var(--bg-surface-elevated);border:1px solid var(--border-color);border-radius:10px;">' +
+            (isAr ? 'لا توجد طلبات تواصل حالياً.' : 'No contact requests yet.') + '</div>';
+        } else {
+          reqListEl.innerHTML = reqs.map(function (r) {
+            var badge = isApprovedStatus(r.status)
+              ? '<span class="entropy-badge" style="color:var(--success-color);">' + (isAr ? 'تمت الموافقة' : 'Approved') + '</span>'
+              : (isRejectedStatus(r.status)
+                ? '<span class="entropy-badge" style="color:var(--danger-color);">' + (isAr ? 'مرفوض' : 'Rejected') + '</span>'
+                : '<span class="entropy-badge" style="color:var(--warning-color);">' + (isAr ? 'بانتظار الموافقة' : 'Pending') + '</span>');
+
+            var actions = isPendingStatus(r.status)
+              ? '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn-primary" style="padding:6px 14px;font-size:0.82rem;" data-approve-req="' + esc(r.id) + '">' + (isAr ? '✅ موافقة وفتح المحادثة' : '✅ Approve & Open Chat') + '</button>' +
+                  '<button type="button" class="btn-reset" style="padding:6px 14px;font-size:0.82rem;color:var(--danger-color);" data-reject-req="' + esc(r.id) + '">' + (isAr ? '✕ رفض' : '✕ Reject') + '</button>' +
+                '</div>'
+              : '';
+
+            return '<div class="privacy-lock-banner" style="margin-bottom:0;">' +
+              '<div class="privacy-lock-text">' +
+                '<strong>' + esc(r.requesterUsername) + '</strong> (' + esc(r.requesterFullName) + ') ' + badge +
+                '<div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">' + esc(r.reason) + '</div>' +
+              '</div>' + actions + '</div>';
+          }).join('');
+
+          reqListEl.querySelectorAll('[data-approve-req]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              try {
+                var res = await window.PortalApi.post('/admin/contact-requests/' + btn.getAttribute('data-approve-req') + '/approve', {});
+                if (res && res.conversationId) {
+                  ownerSelectedConvId = res.conversationId;
+                  ownerSelectedTitle = res.requesterUsername;
+                }
+                await renderOwnerDashboard();
+              } catch (err) { alert(err.message); }
+            });
+          });
+          reqListEl.querySelectorAll('[data-reject-req]').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              try {
+                await window.PortalApi.post('/admin/contact-requests/' + btn.getAttribute('data-reject-req') + '/reject', {});
+                await renderOwnerDashboard();
+              } catch (err) { alert(err.message); }
+            });
+          });
+        }
+      } catch (err) {
+        reqListEl.textContent = err.message;
+      }
+    }
 
     try {
       var usersPage = await window.PortalApi.get('/admin/users?page=1&pageSize=50');
@@ -246,6 +344,35 @@ window.PortalChatP2P = (function () {
           input.value = '';
           await render();
         } catch (err) {
+          if (fb) {
+            fb.style.display = 'block';
+            fb.style.color = 'var(--danger-color)';
+            fb.textContent = err.message;
+          }
+          // If server returned 403 (locked Owner chat), reveal the Contact Request form!
+          if (err && err.status === 403) {
+            var reqForm = document.getElementById('ownerContactRequestForm');
+            if (reqForm) reqForm.style.display = 'flex';
+            await renderMyOwnerRequestStatus();
+          }
+        }
+      });
+    }
+
+    var ownerReqForm = document.getElementById('ownerContactRequestForm');
+    if (ownerReqForm) {
+      ownerReqForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var reasonInput = document.getElementById('ownerReqReasonInput');
+        var reason = reasonInput.value.trim();
+        if (!reason) return;
+        try {
+          await window.PortalApi.post('/conversations/request-owner', { reason: reason });
+          reasonInput.value = '';
+          ownerReqForm.style.display = 'none';
+          await renderMyOwnerRequestStatus();
+        } catch (err) {
+          var fb = document.getElementById('p2pLookupFeedback');
           if (fb) {
             fb.style.display = 'block';
             fb.style.color = 'var(--danger-color)';

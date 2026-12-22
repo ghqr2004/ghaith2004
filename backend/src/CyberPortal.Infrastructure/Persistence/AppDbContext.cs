@@ -38,10 +38,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<QuizAttemptAnswer> QuizAttemptAnswers => Set<QuizAttemptAnswer>();
 
-    // Direct Chat (3)
+    // Direct Chat (4)
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationParticipant> ConversationParticipants => Set<ConversationParticipant>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<OwnerContactRequest> OwnerContactRequests => Set<OwnerContactRequest>();
 
     // Password Analyzer Zero-Knowledge Stats (1)
     public DbSet<PasswordAuditStat> PasswordAuditStats => Set<PasswordAuditStat>();

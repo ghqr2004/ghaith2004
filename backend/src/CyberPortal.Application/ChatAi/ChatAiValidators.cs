@@ -23,6 +23,17 @@ public sealed class SendMessageRequestValidator : AbstractValidator<SendMessageR
     }
 }
 
+public sealed class CreateOwnerContactRequestValidator : AbstractValidator<CreateOwnerContactRequest>
+{
+    public CreateOwnerContactRequestValidator()
+    {
+        RuleFor(x => x.Reason)
+            .NotEmpty().WithMessage("Please write a short reason for contacting the Site Owner.")
+            .MinimumLength(5).WithMessage("Reason must be at least 5 characters.")
+            .MaximumLength(500);
+    }
+}
+
 public sealed class AiChatRequestValidator : AbstractValidator<AiChatRequest>
 {
     public AiChatRequestValidator()

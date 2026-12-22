@@ -107,4 +107,27 @@ public sealed class ConversationsController(
 
         return Ok(ApiResponse<object>.Ok(new { deleted = true }, "Message deleted."));
     }
+
+    /// <summary>Submits a request to open direct messaging with the Site Owner.</summary>
+    [HttpPost("request-owner")]
+    [ProducesResponseType(typeof(ApiResponse<OwnerContactRequestDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> RequestOwner([FromBody] CreateOwnerContactRequest request, CancellationToken ct)
+    {
+        await ValidateAsync(request, ct);
+        var userId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        var result = await conversationService.RequestOwnerContactAsync(userId, request.Reason, ct);
+        return StatusCode(
+            StatusCodes.Status201Created,
+            ApiResponse<OwnerContactRequestDto>.Ok(result, "Contact request sent to the Site Owner."));
+    }
+
+    /// <summary>Gets the signed-in user's latest Site Owner contact request status.</summary>
+    [HttpGet("my-owner-request")]
+    [ProducesResponseType(typeof(ApiResponse<OwnerContactRequestDto?>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyOwnerRequest(CancellationToken ct)
+    {
+        var userId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        var result = await conversationService.GetMyOwnerContactRequestAsync(userId, ct);
+        return Ok(ApiResponse<OwnerContactRequestDto?>.Ok(result));
+    }
 }

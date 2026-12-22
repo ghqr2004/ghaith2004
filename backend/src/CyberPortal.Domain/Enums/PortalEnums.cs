@@ -33,3 +33,10 @@ public enum PasswordStrengthLevel
     Strong = 3,
     Excellent = 4
 }
+
+public enum ContactRequestStatus
+{
+    Pending = 1,
+    Approved = 2,
+    Rejected = 3
+}

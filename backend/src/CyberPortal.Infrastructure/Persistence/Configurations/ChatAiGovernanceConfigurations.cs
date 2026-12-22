@@ -61,6 +61,31 @@ public sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
     }
 }
 
+public sealed class OwnerContactRequestConfiguration : IEntityTypeConfiguration<OwnerContactRequest>
+{
+    public void Configure(EntityTypeBuilder<OwnerContactRequest> b)
+    {
+        b.ToTable("owner_contact_requests", t =>
+            t.HasCheckConstraint("ck_owner_req_status", "status IN ('Pending', 'Approved', 'Rejected')"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+        b.Property(x => x.RequesterId).HasColumnName("requester_id").IsRequired();
+        b.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500).IsRequired();
+        b.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20).IsRequired();
+        b.Property(x => x.ReviewedById).HasColumnName("reviewed_by_id");
+        b.Property(x => x.ReviewedAt).HasColumnName("reviewed_at");
+        b.Property(x => x.ConversationId).HasColumnName("conversation_id");
+        b.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
+        b.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");
+
+        b.HasIndex(x => new { x.RequesterId, x.Status }).HasDatabaseName("ix_owner_req_requester_status");
+        b.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("ix_owner_req_status_created");
+        b.HasOne(x => x.Requester).WithMany().HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.ReviewedBy).WithMany().HasForeignKey(x => x.ReviewedById).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne(x => x.Conversation).WithMany().HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
 public sealed class PasswordAuditStatConfiguration : IEntityTypeConfiguration<PasswordAuditStat>
 {
     public void Configure(EntityTypeBuilder<PasswordAuditStat> b)

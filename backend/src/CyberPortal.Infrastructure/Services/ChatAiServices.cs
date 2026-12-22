@@ -2,6 +2,7 @@ using CyberPortal.Application.ChatAi;
 using CyberPortal.Application.Common;
 using CyberPortal.Application.Common.Interfaces;
 using CyberPortal.Application.Core;
+using CyberPortal.Domain.Constants;
 using CyberPortal.Domain.Entities.Ai;
 using CyberPortal.Domain.Entities.Chat;
 using CyberPortal.Domain.Enums;
@@ -67,6 +68,8 @@ public sealed class ConversationService(
         var normalized = "@" + targetUsername.Trim().ToLowerInvariant().TrimStart('@');
         var peer = await db.Users
             .AsNoTracking()
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(u => u.Username == normalized && u.IsActive, ct)
             ?? throw new NotFoundAppException(
                 $"No active account found for {normalized}.",
@@ -77,6 +80,25 @@ public sealed class ConversationService(
             throw new BadRequestException(
                 "You cannot start a direct chat with yourself.",
                 "لا يمكنك بدء محادثة مباشرة مع نفسك.");
+        }
+
+        // Enforce Owner Contact Request Gate: regular users CANNOT open chat with SuperAdmin until approved!
+        var peerIsOwner = peer.UserRoles.Any(ur => ur.Role.Name == RoleNames.SuperAdmin);
+        var callerIsOwner = await db.UserRoles
+            .AsNoTracking()
+            .AnyAsync(ur => ur.UserId == userId && ur.Role.Name == RoleNames.SuperAdmin, ct);
+
+        if (peerIsOwner && !callerIsOwner)
+        {
+            var isApproved = await db.OwnerContactRequests
+                .AsNoTracking()
+                .AnyAsync(r => r.RequesterId == userId && r.Status == ContactRequestStatus.Approved, ct);
+            if (!isApproved)
+            {
+                throw new ForbiddenAppException(
+                    "Direct chat with the Site Owner is locked. Submit a contact request and wait for approval.",
+                    "التواصل المباشر مع المالك مغلق. يرجى إرسال طلب تواصل وانتظار موافقة المالك حتى تُفتح المحادثة.");
+            }
         }
 
         var pairKey = MakePairKey(userId, peer.Id);
@@ -160,12 +182,14 @@ public sealed class ConversationService(
     public async Task<MessageDto> SendMessageAsync(Guid conversationId, Guid senderId, string body, CancellationToken ct = default)
     {
         await EnsureParticipantAsync(conversationId, senderId, ct);
+        await EnsureOwnerMessagingAllowedAsync(conversationId, senderId, ct);
         return await AppendMessageAsync(conversationId, senderId, MessageType.Text, body.Trim(), ct);
     }
 
     public async Task<MessageDto> ShareChecklistScoreAsync(Guid conversationId, Guid senderId, string lang, CancellationToken ct = default)
     {
         await EnsureParticipantAsync(conversationId, senderId, ct);
+        await EnsureOwnerMessagingAllowedAsync(conversationId, senderId, ct);
         // Server-computed score prevents client-side spoofing!
         var progress = await checklistService.GetProgressAsync(senderId, ct);
         var body = lang == "ar"
@@ -198,6 +222,89 @@ public sealed class ConversationService(
         message.IsDeleted = true;
         message.Body = "[deleted]";
         await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<OwnerContactRequestDto> RequestOwnerContactAsync(Guid requesterId, string reason, CancellationToken ct = default)
+    {
+        var requester = await db.Users
+            .AsNoTracking()
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.Id == requesterId, ct)
+            ?? throw new NotFoundAppException("User not found.", "المستخدم غير موجود.");
+
+        var approved = await db.OwnerContactRequests
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RequesterId == requesterId && r.Status == ContactRequestStatus.Approved, ct);
+        if (approved is not null)
+        {
+            return new OwnerContactRequestDto(
+                approved.Id, requester.Id, requester.Username, requester.FullName,
+                approved.Reason, approved.Status, approved.ConversationId, approved.CreatedAt, approved.ReviewedAt);
+        }
+
+        var existingPending = await db.OwnerContactRequests
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RequesterId == requesterId && r.Status == ContactRequestStatus.Pending, ct);
+        if (existingPending is not null)
+        {
+            throw new ConflictAppException(
+                "You already have a pending contact request awaiting the Owner's approval.",
+                "لديك طلب تواصل قيد الانتظار بالفعل. يرجى انتظار موافقة المالك.");
+        }
+
+        var req = new OwnerContactRequest
+        {
+            RequesterId = requesterId,
+            Reason = reason.Trim(),
+            Status = ContactRequestStatus.Pending
+        };
+        db.OwnerContactRequests.Add(req);
+        await db.SaveChangesAsync(ct);
+
+        return new OwnerContactRequestDto(
+            req.Id, requester.Id, requester.Username, requester.FullName,
+            req.Reason, req.Status, req.ConversationId, req.CreatedAt, req.ReviewedAt);
+    }
+
+    public async Task<OwnerContactRequestDto?> GetMyOwnerContactRequestAsync(Guid requesterId, CancellationToken ct = default)
+    {
+        var req = await db.OwnerContactRequests
+            .AsNoTracking()
+            .Include(r => r.Requester)
+            .Where(r => r.RequesterId == requesterId)
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        if (req is null) return null;
+
+        return new OwnerContactRequestDto(
+            req.Id, req.RequesterId, req.Requester.Username, req.Requester.FullName,
+            req.Reason, req.Status, req.ConversationId, req.CreatedAt, req.ReviewedAt);
+    }
+
+    private async Task EnsureOwnerMessagingAllowedAsync(Guid conversationId, Guid senderId, CancellationToken ct)
+    {
+        var senderIsOwner = await db.UserRoles
+            .AsNoTracking()
+            .AnyAsync(ur => ur.UserId == senderId && ur.Role.Name == RoleNames.SuperAdmin, ct);
+        if (senderIsOwner) return;
+
+        var hasOwnerPeer = await db.ConversationParticipants
+            .AsNoTracking()
+            .Where(cp => cp.ConversationId == conversationId && cp.UserId != senderId)
+            .AnyAsync(cp => db.UserRoles.Any(ur => ur.UserId == cp.UserId && ur.Role.Name == RoleNames.SuperAdmin), ct);
+        if (!hasOwnerPeer) return;
+
+        var approved = await db.OwnerContactRequests
+            .AsNoTracking()
+            .AnyAsync(r => r.RequesterId == senderId && r.Status == ContactRequestStatus.Approved, ct);
+        if (!approved)
+        {
+            throw new ForbiddenAppException(
+                "You cannot message the Site Owner until your contact request is approved.",
+                "لا يمكنك مراسلة المالك حتى تتم الموافقة على طلب التواصل الخاص بك.");
+        }
     }
 
     private async Task<MessageDto> AppendMessageAsync(
