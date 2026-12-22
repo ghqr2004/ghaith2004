@@ -26,30 +26,38 @@ public sealed class ConversationService(
             .OrderByDescending(p => p.Conversation.LastMessageAt ?? p.Conversation.CreatedAt)
             .ToListAsync(ct);
 
+        if (myParticipants.Count == 0)
+            return [];
+
         var convIds = myParticipants.Select(p => p.ConversationId).ToList();
-        var lastMessages = await db.Messages
+
+        // Single safe query (avoids EF Core GroupBy().First() translation errors & N+1 CountAsync calls)
+        var allMsgs = await db.Messages
             .AsNoTracking()
             .Where(m => convIds.Contains(m.ConversationId))
-            .GroupBy(m => m.ConversationId)
-            .Select(g => g.OrderByDescending(m => m.CreatedAt).First())
+            .OrderByDescending(m => m.CreatedAt)
+            .Select(m => new { m.ConversationId, m.SenderId, m.Body, m.IsDeleted, m.CreatedAt })
             .ToListAsync(ct);
 
-        var lastMap = lastMessages.ToDictionary(m => m.ConversationId);
-        var result = new List<ConversationSummaryDto>();
+        var msgsByConv = allMsgs
+            .GroupBy(m => m.ConversationId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = new List<ConversationSummaryDto>(myParticipants.Count);
 
         foreach (var mp in myParticipants)
         {
             var peer = mp.Conversation.Participants.FirstOrDefault(cp => cp.UserId != userId)?.User;
             if (peer is null) continue;
 
-            lastMap.TryGetValue(mp.ConversationId, out var lastMsg);
-            var unread = await db.Messages
-                .AsNoTracking()
-                .CountAsync(m =>
-                    m.ConversationId == mp.ConversationId &&
+            msgsByConv.TryGetValue(mp.ConversationId, out var convMsgs);
+            var lastMsg = convMsgs is { Count: > 0 } ? convMsgs[0] : null;
+            var unread = convMsgs is null
+                ? 0
+                : convMsgs.Count(m =>
                     m.SenderId != userId &&
                     !m.IsDeleted &&
-                    (mp.LastReadAt == null || m.CreatedAt > mp.LastReadAt), ct);
+                    (mp.LastReadAt == null || m.CreatedAt > mp.LastReadAt));
 
             var preview = lastMsg is null
                 ? null
@@ -60,7 +68,9 @@ public sealed class ConversationService(
                 preview, lastMsg?.CreatedAt ?? mp.Conversation.LastMessageAt, unread));
         }
 
-        return result;
+        return result
+            .OrderByDescending(r => r.LastMessageAt ?? DateTimeOffset.MinValue)
+            .ToList();
     }
 
     public async Task<ConversationSummaryDto> StartOrGetConversationAsync(Guid userId, string targetUsername, CancellationToken ct = default)

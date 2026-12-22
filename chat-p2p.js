@@ -186,10 +186,18 @@ window.PortalChatP2P = (function () {
 
       listEl.innerHTML = threads.map(function (t) {
         var activeCls = t.id === activeConvId ? 'active' : '';
-        var unreadBadge = t.unreadCount > 0 ? (' <span class="entropy-badge">' + t.unreadCount + '</span>') : '';
+        var unreadBadge = t.unreadCount > 0 ? (' <span class="entropy-badge" style="color:var(--secondary-color);border-color:var(--secondary-color);">' + t.unreadCount + (isAr ? ' جديد' : ' new') + '</span>') : '';
+        var timeTxt = t.lastMessageAt ? formatTime(t.lastMessageAt) : '';
+        var previewTxt = t.lastMessagePreview || (isAr ? 'محادثة مفتوحة — أرسل أول رسالة' : 'Open chat — send the first message');
         return '<button type="button" class="thread-item-btn ' + activeCls + '" data-conv-id="' + esc(t.id) + '" data-peer="' + esc(t.peerUsername) + '">' +
-          '<strong>' + esc(t.peerUsername) + '</strong>' + unreadBadge +
-          '<div style="font-size:0.75rem;color:var(--text-muted);">' + esc(t.lastMessagePreview || (isAr ? 'لا توجد رسائل' : 'No messages yet')) + '</div></button>';
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+            '<strong>' + esc(t.peerUsername) + '</strong>' + unreadBadge +
+          '</div>' +
+          (t.peerFullName ? '<div style="font-size:0.74rem;color:var(--primary-color);margin-top:2px;">' + esc(t.peerFullName) + '</div>' : '') +
+          '<div style="display:flex;justify-content:space-between;gap:8px;font-size:0.75rem;color:var(--text-muted);margin-top:4px;">' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(previewTxt) + '</span>' +
+            (timeTxt ? '<span style="flex-shrink:0;">' + esc(timeTxt) + '</span>' : '') +
+          '</div></button>';
       }).join('');
 
       listEl.querySelectorAll('.thread-item-btn').forEach(function (btn) {
