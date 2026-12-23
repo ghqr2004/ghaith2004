@@ -22,6 +22,7 @@ public static class DependencyInjection
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
+        services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
 
         services.AddDbContext<AppDbContext>(options =>
         {
@@ -46,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IDbHealthService, DbHealthService>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<IEmailSender, EmailSender>();
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<IAuthService, AuthService>();
 

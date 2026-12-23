@@ -45,22 +45,49 @@ public sealed class AuthController(
     public async Task<IActionResult> ResendOtp([FromBody] ResendOtpRequest request, CancellationToken ct)
     {
         await ValidateAsync(request, ct);
-        var demoOtp = await authService.ResendOtpAsync(request, ct);
+        var result = await authService.ResendOtpAsync(request, ct);
         return Ok(ApiResponse<object>.Ok(
-            new { demoOtpCode = demoOtp },
+            new { demoOtpCode = result.DemoOtpCode, emailSent = result.EmailSent },
             "If the account exists and is unverified, a new verification code has been generated."));
     }
 
-    /// <summary>Signs in with email or @username and password. Issues JWT (15m) + Refresh Token (7d).</summary>
+    /// <summary>Signs in with email or @username and password. Returns a 2FA challenge when enabled, or JWT + Refresh Token directly.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting("auth-strict")]
-    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<LoginChallengeResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
         await ValidateAsync(request, ct);
         var result = await authService.LoginAsync(request, ct);
-        return Ok(ApiResponse<AuthResponse>.Ok(result, "Signed in successfully."));
+        var msg = result.RequiresTwoFactor
+            ? "Two-factor verification code required to complete sign-in."
+            : "Signed in successfully.";
+        return Ok(ApiResponse<LoginChallengeResponse>.Ok(result, msg));
+    }
+
+    /// <summary>Verifies the 6-digit login 2FA code using the short-lived challenge token and issues JWT + Refresh Token.</summary>
+    [HttpPost("login/verify-2fa")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
+    [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> VerifyLogin2Fa([FromBody] VerifyLogin2FaRequest request, CancellationToken ct)
+    {
+        await ValidateAsync(request, ct);
+        var result = await authService.VerifyLogin2FaAsync(request, ct);
+        return Ok(ApiResponse<AuthResponse>.Ok(result, "Two-factor authentication verified. Signed in successfully."));
+    }
+
+    /// <summary>Re-issues a fresh 6-digit login 2FA code for an active challenge token.</summary>
+    [HttpPost("login/resend-2fa")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
+    [ProducesResponseType(typeof(ApiResponse<LoginChallengeResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResendLogin2Fa([FromBody] ResendLogin2FaRequest request, CancellationToken ct)
+    {
+        await ValidateAsync(request, ct);
+        var result = await authService.ResendLogin2FaAsync(request, ct);
+        return Ok(ApiResponse<LoginChallengeResponse>.Ok(result, "A new two-factor verification code has been generated."));
     }
 
     /// <summary>Rotates a Refresh Token and returns a new JWT + Refresh Token pair (with reuse detection).</summary>

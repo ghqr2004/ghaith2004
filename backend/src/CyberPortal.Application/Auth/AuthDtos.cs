@@ -13,7 +13,12 @@ public sealed record RegisterResponse(
     string Username,
     string Email,
     bool RequiresEmailVerification,
-    string? DemoOtpCode = null);
+    string? DemoOtpCode = null,
+    bool EmailSent = false);
+
+public sealed record ResendOtpResult(
+    string? DemoOtpCode = null,
+    bool EmailSent = false);
 
 public sealed record VerifyOtpRequest(
     string Identifier, // Email or @username
@@ -25,6 +30,22 @@ public sealed record ResendOtpRequest(
 public sealed record LoginRequest(
     string Identifier, // Email or @username
     string Password);
+
+public sealed record VerifyLogin2FaRequest(
+    string ChallengeToken,
+    string OtpCode);
+
+public sealed record ResendLogin2FaRequest(
+    string ChallengeToken);
+
+public sealed record LoginChallengeResponse(
+    bool RequiresTwoFactor,
+    bool TwoFactorSentViaEmail,
+    string MaskedEmail,
+    string? ChallengeToken = null,
+    DateTimeOffset? ExpiresAt = null,
+    string? DemoOtpCode = null,
+    AuthResponse? Auth = null);
 
 public sealed record RefreshTokenRequest(
     string RefreshToken);

@@ -11,7 +11,7 @@
   <!-- Modular Stylesheets (Root Folder) -->
   <link rel="stylesheet" href="theme-colors.css?v=20261222i">
   <link rel="stylesheet" href="layout.css?v=20261222j">
-  <link rel="stylesheet" href="auth.css?v=20261222">
+  <link rel="stylesheet" href="auth.css?v=20261223a">
   <link rel="stylesheet" href="chat-ai.css">
 </head>
 <body>
@@ -135,12 +135,23 @@
           <input type="password" id="authOwnerKeyInput" class="auth-input" autocomplete="off" spellcheck="false" placeholder="">
         </div>
 
-        <!-- Confirmation Code Box -->
+        <!-- Confirmation / 2FA Verification Code Box -->
         <div class="verification-box" id="verificationStepBox" style="display: none;">
-          <div style="font-size: 0.85rem; font-weight: 600; color: var(--heading-color);" data-i18n="auth_verify_title">✅ رمز تأكيد الحساب | Account Confirmation Code</div>
-          <div class="verification-code-badge" id="generatedOtpDisplay">482910</div>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;" data-i18n="auth_verify_hint">أدخل الرمز المكوّن من 6 أرقام أعلاه لتفعيل حسابك | Enter the 6-digit code above to activate your account:</div>
-          <input type="text" id="authOtpInput" class="auth-input" style="text-align: center; font-weight: bold; letter-spacing: 3px;" placeholder="">
+          <div class="verification-title" id="verifyBoxTitle" data-i18n="auth_verify_title">✅ رمز تأكيد الحساب | Account Confirmation Code</div>
+          <div class="verification-email-pill" id="verifyEmailTarget" dir="ltr" style="display: none;"></div>
+          <div class="otp-demo-wrapper" id="demoOtpWrapper" style="display: none;">
+            <span class="otp-demo-label" id="demoOtpLabel" data-i18n="auth_otp_demo_label">وضع التجربة — الرمز المؤقت:</span>
+            <div class="verification-code-badge" id="generatedOtpDisplay" dir="ltr">------</div>
+          </div>
+          <div class="verification-hint" id="verifyBoxHint" data-i18n="auth_verify_hint">أدخل الرمز المكوّن من 6 أرقام لتفعيل حسابك | Enter the 6-digit code to activate your account:</div>
+          <input type="text" id="authOtpInput" class="auth-input otp-input" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+          <div class="verification-meta">
+            <span class="verification-timer" id="verifyExpiryTimer"></span>
+          </div>
+          <div class="verification-actions">
+            <button type="button" id="resendOtpBtn" class="btn-otp-action" data-i18n="auth_otp_resend">إعادة إرسال الرمز / Resend</button>
+            <button type="button" id="cancelOtpBtn" class="btn-otp-action cancel" data-i18n="auth_otp_cancel">رجوع / Back</button>
+          </div>
         </div>
 
         <button type="submit" id="authSubmitBtn" class="btn-primary" style="width: 100%;" data-i18n="auth_submit_login">تسجيل الدخول / Sign In</button>
@@ -703,7 +714,7 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261222h"></script>
+  <script src="i18n-data.js?v=20261223a"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js?v=20261222"></script>
   <script src="password-analyzer.js?v=20261222"></script>
@@ -712,7 +723,7 @@
   <script src="quiz.js?v=20261222"></script>
   <script src="navigation.js?v=20261222"></script>
   <script src="database.js"></script>
-  <script src="auth.js?v=20261222"></script>
+  <script src="auth.js?v=20261223a"></script>
   <script src="chat-p2p.js?v=20261222h"></script>
   <script src="ai-assistant.js?v=20261222k"></script>
   <script src="main.js"></script>

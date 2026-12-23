@@ -16,7 +16,22 @@ services:
       - key: Swagger__Enabled
         value: "true"
       - key: Auth__DemoOtpEnabled
+        value: "false"
+      - key: Auth__LoginTwoFactorEnabled
         value: "true"
+      # Required for real Gmail / Email OTP delivery (set in Render Dashboard -> Environment):
+      # Option A (Best on Render Free Tier — HTTPS port 443, sends to ANY Gmail with no custom domain!):
+      #   Email__BrevoApiKey=<xkeysib-...>
+      #   Email__FromAddress=your-verified-sender@gmail.com
+      # Option B (Resend HTTPS port 443 — requires verified custom domain to send to arbitrary emails):
+      #   Email__ResendApiKey=<re_...>
+      #   Email__FromAddress=noreply@yourdomain.com
+      # Option C (Gmail SMTP — works locally or on Render Paid plans; Free Tier blocks ports 465/587):
+      #   Email__SmtpHost=smtp.gmail.com
+      #   Email__SmtpPort=587
+      #   Email__SmtpEnableSsl=true
+      #   Email__SmtpUser=your-email@gmail.com
+      #   Email__SmtpPassword=<16-char-gmail-app-password>
       - key: Jwt__Issuer
         value: CyberPortal.Api
       - key: Jwt__Audience

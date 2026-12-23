@@ -3,7 +3,8 @@ namespace CyberPortal.Domain.Enums;
 public enum OtpPurpose
 {
     VerifyEmail = 1,
-    ResetPassword = 2
+    ResetPassword = 2,
+    Login2Fa = 3
 }
 
 public enum ScamSeverity

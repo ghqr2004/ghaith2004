@@ -15,6 +15,7 @@ public sealed class AuthService(
     AppDbContext db,
     IPasswordHasher passwordHasher,
     ITokenService tokenService,
+    IEmailSender emailSender,
     ICurrentUserService currentUser,
     IAuditLogger auditLogger,
     IOptions<AuthOptions> authOptions) : IAuthService
@@ -28,6 +29,13 @@ public sealed class AuthService(
 
     public async Task<RegisterResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
+        if (!emailSender.IsConfigured && !_auth.DemoOtpEnabled)
+        {
+            throw new BadRequestException(
+                "Email verification service is not configured yet on the server. Please configure Brevo, Resend, or SMTP email settings.",
+                "خدمة إرسال رمز التحقق عبر البريد الإلكتروني غير مُعدّة على الخادم بعد. يرجى إضافة إعدادات البريد (Brevo أو Resend أو SMTP).");
+        }
+
         var username = NormalizeUsername(request.Username);
         var email = request.Email.Trim().ToLowerInvariant();
 
@@ -65,13 +73,26 @@ public sealed class AuthService(
         user.UserRoles.Add(new UserRole { RoleId = studentRole.Id });
         db.Users.Add(user);
 
-        var rawOtp = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
+        var (_, rawOtp) = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
         await db.SaveChangesAsync(ct);
+
+        var emailSent = await emailSender.SendOtpEmailAsync(
+            user.Email, user.FullName, rawOtp, "verify_email", user.PreferredLang, ct);
+
+        if (!emailSent && !_auth.DemoOtpEnabled)
+        {
+            // Avoid leaving an unverified account stranded when email delivery fails.
+            db.Users.Remove(user);
+            await db.SaveChangesAsync(ct);
+            throw new BadRequestException(
+                "Could not send verification email right now. Please check your email address or try again later.",
+                "تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني حالياً. يرجى التأكد من صحة البريد أو المحاولة لاحقاً.");
+        }
 
         await auditLogger.LogAsync(
             "AUTH_REGISTER", "User", user.Id.ToString(),
             actorUserId: user.Id,
-            metadata: new { username = user.Username },
+            metadata: new { username = user.Username, emailSent },
             cancellationToken: ct);
 
         return new RegisterResponse(
@@ -79,7 +100,8 @@ public sealed class AuthService(
             Username: user.Username,
             Email: user.Email,
             RequiresEmailVerification: true,
-            DemoOtpCode: _auth.DemoOtpEnabled ? rawOtp : null);
+            DemoOtpCode: !emailSent && _auth.DemoOtpEnabled ? rawOtp : null,
+            EmailSent: emailSent);
     }
 
     public async Task<AuthResponse> VerifyOtpAsync(VerifyOtpRequest request, CancellationToken ct = default)
@@ -136,13 +158,20 @@ public sealed class AuthService(
         return await IssueTokenPairAsync(user, ct);
     }
 
-    public async Task<string?> ResendOtpAsync(ResendOtpRequest request, CancellationToken ct = default)
+    public async Task<ResendOtpResult> ResendOtpAsync(ResendOtpRequest request, CancellationToken ct = default)
     {
+        if (!emailSender.IsConfigured && !_auth.DemoOtpEnabled)
+        {
+            throw new BadRequestException(
+                "Email verification service is not configured yet on the server.",
+                "خدمة إرسال رمز التحقق عبر البريد الإلكتروني غير مُعدّة على الخادم بعد.");
+        }
+
         var user = await FindUserWithRolesAsync(request.Identifier, ct);
         if (user is null || user.IsEmailVerified)
         {
             // Avoid account enumeration.
-            return null;
+            return new ResendOtpResult(null, false);
         }
 
         var activeOtps = await db.OtpCodes
@@ -153,18 +182,34 @@ public sealed class AuthService(
             old.ConsumedAt = DateTimeOffset.UtcNow;
         }
 
-        var rawOtp = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
+        var (_, rawOtp) = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
         await db.SaveChangesAsync(ct);
+
+        var emailSent = await emailSender.SendOtpEmailAsync(
+            user.Email, user.FullName, rawOtp, "verify_email", user.PreferredLang, ct);
+
+        if (!emailSent && !_auth.DemoOtpEnabled)
+        {
+            // Avoid leaving an unverified account stranded when email delivery fails.
+            db.Users.Remove(user);
+            await db.SaveChangesAsync(ct);
+            throw new BadRequestException(
+                "Could not send verification email right now. Please check your email address or try again later.",
+                "تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني حالياً. يرجى التأكد من صحة البريد أو المحاولة لاحقاً.");
+        }
 
         await auditLogger.LogAsync(
             "AUTH_OTP_RESENT", "User", user.Id.ToString(),
             actorUserId: user.Id,
+            metadata: new { emailSent },
             cancellationToken: ct);
 
-        return _auth.DemoOtpEnabled ? rawOtp : null;
+        return new ResendOtpResult(
+            DemoOtpCode: !emailSent && _auth.DemoOtpEnabled ? rawOtp : null,
+            EmailSent: emailSent);
     }
 
-    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public async Task<LoginChallengeResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
         var user = await FindUserWithRolesAsync(request.Identifier, ct);
         if (user is null)
@@ -231,6 +276,12 @@ public sealed class AuthService(
 
         user.FailedLoginAttempts = 0;
         user.LockoutUntil = null;
+
+        if (_auth.LoginTwoFactorEnabled)
+        {
+            return await CreateAndSendLogin2FaChallengeAsync(user, "AUTH_LOGIN_2FA_CHALLENGE", ct);
+        }
+
         user.LastLoginAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
 
@@ -240,7 +291,105 @@ public sealed class AuthService(
             actorUserId: user.Id,
             cancellationToken: ct);
 
+        return new LoginChallengeResponse(
+            RequiresTwoFactor: false,
+            TwoFactorSentViaEmail: false,
+            MaskedEmail: MaskEmail(user.Email),
+            Auth: response);
+    }
+
+    public async Task<AuthResponse> VerifyLogin2FaAsync(VerifyLogin2FaRequest request, CancellationToken ct = default)
+    {
+        var challenge = tokenService.ValidateTwoFactorChallengeToken(request.ChallengeToken)
+            ?? throw new UnauthorizedAppException(
+                "Verification session expired or invalid. Please sign in again.",
+                "انتهت صلاحية جلسة التحقق أو أنها غير صالحة. يرجى تسجيل الدخول مجدداً.");
+
+        var otp = await db.OtpCodes
+            .FirstOrDefaultAsync(
+                o => o.Id == challenge.OtpId &&
+                     o.UserId == challenge.UserId &&
+                     o.Purpose == OtpPurpose.Login2Fa &&
+                     o.ConsumedAt == null,
+                ct);
+
+        if (otp is null || otp.IsExpired)
+        {
+            throw new BadRequestException(
+                "Verification code is missing or expired. Please request a new code.",
+                "رمز التحقق غير صالح أو منتهي الصلاحية. يرجى طلب رمز جديد.");
+        }
+
+        if (otp.Attempts >= _auth.MaxOtpAttempts)
+        {
+            throw new BadRequestException(
+                "Maximum verification attempts exceeded. Please request a new code.",
+                "تم تجاوز الحد الأقصى لمحاولات التحقق. يرجى طلب رمز جديد.");
+        }
+
+        var providedHash = tokenService.HashSecret(request.OtpCode.Trim());
+        if (!tokenService.FixedTimeEquals(providedHash, otp.CodeHash))
+        {
+            otp.Attempts++;
+            await db.SaveChangesAsync(ct);
+            await auditLogger.LogAsync(
+                "AUTH_LOGIN_2FA_FAILED", "User", challenge.UserId.ToString(),
+                actorUserId: challenge.UserId,
+                metadata: new { attempts = otp.Attempts },
+                cancellationToken: ct);
+            throw new BadRequestException(
+                "Invalid verification code.",
+                "رمز التحقق غير صحيح.");
+        }
+
+        var user = await db.Users
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                    .ThenInclude(r => r.RolePermissions)
+                        .ThenInclude(rp => rp.Permission)
+            .FirstOrDefaultAsync(u => u.Id == challenge.UserId, ct)
+            ?? throw new UnauthorizedAppException("Account not found.", "الحساب غير موجود.");
+
+        if (!user.IsActive)
+        {
+            throw new ForbiddenAppException(
+                "This account has been deactivated. Contact the site administrator.",
+                "تم تعطيل هذا الحساب. يرجى التواصل مع إدارة الموقع.");
+        }
+
+        otp.ConsumedAt = DateTimeOffset.UtcNow;
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntil = null;
+        user.LastLoginAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+
+        var response = await IssueTokenPairAsync(user, ct);
+        await auditLogger.LogAsync(
+            "AUTH_LOGIN_2FA_VERIFIED", "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            cancellationToken: ct);
+
         return response;
+    }
+
+    public async Task<LoginChallengeResponse> ResendLogin2FaAsync(ResendLogin2FaRequest request, CancellationToken ct = default)
+    {
+        var challenge = tokenService.ValidateTwoFactorChallengeToken(request.ChallengeToken)
+            ?? throw new UnauthorizedAppException(
+                "Verification session expired or invalid. Please sign in again.",
+                "انتهت صلاحية جلسة التحقق أو أنها غير صالحة. يرجى تسجيل الدخول مجدداً.");
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == challenge.UserId, ct)
+            ?? throw new UnauthorizedAppException("Account not found.", "الحساب غير موجود.");
+
+        if (!user.IsActive)
+        {
+            throw new ForbiddenAppException(
+                "This account has been deactivated. Contact the site administrator.",
+                "تم تعطيل هذا الحساب. يرجى التواصل مع إدارة الموقع.");
+        }
+
+        return await CreateAndSendLogin2FaChallengeAsync(user, "AUTH_LOGIN_2FA_RESENT", ct);
     }
 
     public async Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken ct = default)
@@ -375,18 +524,75 @@ public sealed class AuthService(
         return MapUserDto(user, roles, permissions);
     }
 
-    private string CreateOtpEntity(Guid userId, OtpPurpose purpose)
+    private async Task<LoginChallengeResponse> CreateAndSendLogin2FaChallengeAsync(
+        User user,
+        string auditAction,
+        CancellationToken ct)
+    {
+        var activeOtps = await db.OtpCodes
+            .Where(o => o.UserId == user.Id && o.Purpose == OtpPurpose.Login2Fa && o.ConsumedAt == null)
+            .ToListAsync(ct);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var old in activeOtps)
+        {
+            old.ConsumedAt = now;
+        }
+
+        var (otp, rawOtp) = CreateOtpEntity(user.Id, OtpPurpose.Login2Fa);
+        await db.SaveChangesAsync(ct);
+
+        var emailSent = await emailSender.SendOtpEmailAsync(
+            user.Email, user.FullName, rawOtp, "login_2fa", user.PreferredLang, ct);
+
+        if (!emailSent && !_auth.DemoOtpEnabled)
+        {
+            throw new BadRequestException(
+                "Unable to send verification code to your email right now. Please try again later.",
+                "تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني حالياً. يرجى المحاولة لاحقاً.");
+        }
+
+        var challenge = tokenService.GenerateTwoFactorChallengeToken(user.Id, otp.Id, _auth.OtpExpiryMinutes);
+
+        await auditLogger.LogAsync(
+            auditAction, "User", user.Id.ToString(),
+            actorUserId: user.Id,
+            metadata: new { emailSent, expiresAt = challenge.ExpiresAt },
+            cancellationToken: ct);
+
+        return new LoginChallengeResponse(
+            RequiresTwoFactor: true,
+            TwoFactorSentViaEmail: emailSent,
+            MaskedEmail: MaskEmail(user.Email),
+            ChallengeToken: challenge.Token,
+            ExpiresAt: challenge.ExpiresAt,
+            DemoOtpCode: !emailSent && _auth.DemoOtpEnabled ? rawOtp : null);
+    }
+
+    private (OtpCode Entity, string RawCode) CreateOtpEntity(Guid userId, OtpPurpose purpose)
     {
         var rawCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-        db.OtpCodes.Add(new OtpCode
+        var entity = new OtpCode
         {
+            Id = Guid.NewGuid(),
             UserId = userId,
             Purpose = purpose,
             CodeHash = tokenService.HashSecret(rawCode),
             ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(_auth.OtpExpiryMinutes),
             Attempts = 0
-        });
-        return rawCode;
+        };
+        db.OtpCodes.Add(entity);
+        return (entity, rawCode);
+    }
+
+    private static string MaskEmail(string email)
+    {
+        var atIndex = email.IndexOf('@');
+        if (atIndex <= 1) return "***";
+        var local = email[..atIndex];
+        var domain = email[atIndex..];
+        var visiblePrefix = local.Length <= 3 ? local[..1] : local[..2];
+        var visibleSuffix = local.Length >= 6 ? local[^1..] : string.Empty;
+        return $"{visiblePrefix}***{visibleSuffix}{domain}";
     }
 
     private async Task<User?> FindUserWithRolesAsync(string identifier, CancellationToken ct)

@@ -67,6 +67,25 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
     }
 }
 
+public sealed class VerifyLogin2FaRequestValidator : AbstractValidator<VerifyLogin2FaRequest>
+{
+    public VerifyLogin2FaRequestValidator()
+    {
+        RuleFor(x => x.ChallengeToken).NotEmpty().MinimumLength(20).MaximumLength(2048);
+        RuleFor(x => x.OtpCode)
+            .NotEmpty()
+            .Matches(@"^\d{6}$").WithMessage("OTP code must be exactly 6 digits.");
+    }
+}
+
+public sealed class ResendLogin2FaRequestValidator : AbstractValidator<ResendLogin2FaRequest>
+{
+    public ResendLogin2FaRequestValidator()
+    {
+        RuleFor(x => x.ChallengeToken).NotEmpty().MinimumLength(20).MaximumLength(2048);
+    }
+}
+
 public sealed class RefreshTokenRequestValidator : AbstractValidator<RefreshTokenRequest>
 {
     public RefreshTokenRequestValidator()

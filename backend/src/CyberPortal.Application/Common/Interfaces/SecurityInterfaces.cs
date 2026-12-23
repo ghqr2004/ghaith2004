@@ -16,6 +16,14 @@ public sealed record GeneratedRefreshToken(
     string TokenHash,
     DateTimeOffset ExpiresAt);
 
+public sealed record GeneratedTwoFactorChallenge(
+    string Token,
+    DateTimeOffset ExpiresAt);
+
+public sealed record TwoFactorChallengeClaims(
+    Guid UserId,
+    Guid OtpId);
+
 public interface ITokenService
 {
     GeneratedAccessToken GenerateAccessToken(
@@ -26,8 +34,22 @@ public interface ITokenService
         IReadOnlyCollection<string> permissions);
 
     GeneratedRefreshToken GenerateRefreshToken();
+    GeneratedTwoFactorChallenge GenerateTwoFactorChallengeToken(Guid userId, Guid otpId, int expiresMinutes);
+    TwoFactorChallengeClaims? ValidateTwoFactorChallengeToken(string token);
     string HashSecret(string rawValue);
     bool FixedTimeEquals(string a, string b);
+}
+
+public interface IEmailSender
+{
+    bool IsConfigured { get; }
+    Task<bool> SendOtpEmailAsync(
+        string toEmail,
+        string recipientName,
+        string otpCode,
+        string purpose,
+        string preferredLang,
+        CancellationToken cancellationToken = default);
 }
 
 public interface ICurrentUserService
