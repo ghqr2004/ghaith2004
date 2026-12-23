@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', function () {
   if (window.PortalPasswordAnalyzer) window.PortalPasswordAnalyzer.init();
   if (window.PortalChecklists) window.PortalChecklists.init();
   if (window.PortalScamsHub) window.PortalScamsHub.init();
-  if (window.PortalQuiz) window.PortalQuiz.init();
   if (window.PortalAuth) window.PortalAuth.init();
   if (window.PortalChatP2P) window.PortalChatP2P.init();
   if (window.PortalLinkXRay) window.PortalLinkXRay.init();

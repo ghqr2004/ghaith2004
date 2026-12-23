@@ -179,10 +179,6 @@
         <span>📚</span>
         <span data-i18n="loc_btn_scams">Tutorials Page</span>
       </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="quiz">
-        <span>📝</span>
-        <span data-i18n="loc_btn_quiz">Final Quiz Page</span>
-      </button>
       <button type="button" class="loc-tab-btn" data-loc-btn="community">
         <span>💬</span>
         <span data-i18n="loc_btn_comm">Direct Chat (@username)</span>
@@ -250,22 +246,10 @@
           </div>
         </div>
 
-        <div class="location-hub-card" data-open-loc="quiz">
-          <div>
-            <div class="loc-card-icon">📝</div>
-            <h3 data-i18n="hub_card4_t">4. Final List & Self-Quiz Page</h3>
-            <p data-i18n="hub_card4_d">Test your cybersecurity readiness across 5 practical scenarios with instant grading, detailed explanations, and security advice.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge">5 Questions</span>
-          </div>
-        </div>
-
         <div class="location-hub-card" data-open-loc="community">
           <div>
             <div class="loc-card-icon">💬</div>
-            <h3 data-i18n="hub_card5_t">5. Direct Account-to-Account Chat (@username)</h3>
+            <h3 data-i18n="hub_card5_t">4. Direct Account-to-Account Chat (@username)</h3>
             <p data-i18n="hub_card5_d">Communicate directly from one person to another via @username saved in the database with complete privacy.</p>
           </div>
           <div class="loc-card-footer">
@@ -517,26 +501,7 @@
       </div>
     </section>
 
-    <!-- 4. Quick Security Self-Assessment Quiz -->
-    <section id="quiz" class="card">
-      <div class="section-header">
-        <h2 data-i18n="quiz_title">📝 Quick Security Awareness Quiz (5 Questions)</h2>
-        <p data-i18n="quiz_desc">Test your ability to spot phishing attempts and get an instant evaluation of your cybersecurity knowledge.</p>
-      </div>
-
-      <div id="quizContainer" class="quiz-container">
-        <!-- Quiz questions generated via JavaScript -->
-      </div>
-
-      <div class="quiz-actions">
-        <button id="submitQuizBtn" class="btn-primary" data-i18n="quiz_submit_btn">Evaluate My Answers & Show Score</button>
-      </div>
-
-      <div id="quizResultBox" class="quiz-result-box" style="display: none;"></div>
-    </section>
-
-
-    <!-- 5. Peer-to-Peer (@username) Communication & Central Database Page -->
+    <!-- 4. Peer-to-Peer (@username) Communication & Central Database Page -->
     <section id="community" class="card">
       <div class="section-header">
         <h2 data-i18n="comm_title">💬 Account-to-Account Direct Communication (@username)</h2>
@@ -736,7 +701,7 @@
           <h4 data-i18n="footer_team_title">Portal Pages</h4>
           <p data-i18n="footer_student_1">• Password Strength & Entropy Lab</p>
           <p data-i18n="footer_student_2">• Paginated Security Checklists</p>
-          <p data-i18n="footer_student_3">• Phishing Tutorials & Assessment Quiz</p>
+          <p data-i18n="footer_student_3">• Phishing Tutorials & Link/QR X-Ray</p>
         </div>
         <div class="footer-section">
           <h4 data-i18n="footer_sup_title">Database & Privacy Architecture</h4>
@@ -761,20 +726,19 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261223f"></script>
+  <script src="i18n-data.js?v=20261223g"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js?v=20261222"></script>
   <script src="password-analyzer.js?v=20261222"></script>
   <script src="checklists.js?v=20261222"></script>
   <script src="scams-hub.js?v=20261222"></script>
-  <script src="quiz.js?v=20261222"></script>
-  <script src="navigation.js?v=20261223f"></script>
+  <script src="navigation.js?v=20261223g"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261223c"></script>
   <script src="chat-p2p.js?v=20261223b"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="link-xray.js?v=20261223f"></script>
   <script src="ai-assistant.js?v=20261223d"></script>
-  <script src="main.js?v=20261223f"></script>
+  <script src="main.js?v=20261223g"></script>
 </body>
 </html>
