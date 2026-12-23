@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="theme-colors.css?v=20261222i">
   <link rel="stylesheet" href="layout.css?v=20261222j">
   <link rel="stylesheet" href="auth.css?v=20261223a">
-  <link rel="stylesheet" href="chat-ai.css?v=20261223d">
+  <link rel="stylesheet" href="chat-ai.css?v=20261223f">
 </head>
 <body>
 
@@ -187,6 +187,10 @@
         <span>💬</span>
         <span data-i18n="loc_btn_comm">Direct Chat (@username)</span>
       </button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="link-xray">
+        <span>🔍</span>
+        <span data-i18n="loc_btn_xray">Link & QR X-Ray</span>
+      </button>
       <button type="button" class="loc-tab-btn" data-loc-btn="ai-assistant">
         <span>🤖</span>
         <span data-i18n="loc_btn_ai">Cybersecurity AI</span>
@@ -267,6 +271,18 @@
           <div class="loc-card-footer">
             <span data-i18n="hub_enter_btn">Open Page →</span>
             <span class="entropy-badge" style="color: #10b981;">🔒 PostgreSQL</span>
+          </div>
+        </div>
+
+        <div class="location-hub-card" data-open-loc="link-xray">
+          <div>
+            <div class="loc-card-icon">🔍</div>
+            <h3 data-i18n="hub_card7_t">7. Link & QR Scam X-Ray</h3>
+            <p data-i18n="hub_card7_d">Inspect suspicious URLs & QR code images locally to catch Cyrillic homographs, Punycode, @ tricks & fake brands.</p>
+          </div>
+          <div class="loc-card-footer">
+            <span data-i18n="hub_enter_btn">Open Page →</span>
+            <span class="entropy-badge" style="color: #10b981;">100% Local</span>
           </div>
         </div>
 
@@ -656,6 +672,36 @@
       </div>
     </section>
 
+    <!-- Location 7: Link & QR Scam X-Ray (100% Client-Side Zero-Knowledge) -->
+    <section id="link-xray" class="card portal-section-hidden">
+      <div class="section-header">
+        <h2 id="linkXrayTitle">🔍 Link & QR Scam X-Ray</h2>
+        <p id="linkXrayDesc">Inspect any link or QR image before opening it — detects Cyrillic homographs, Punycode, @ deception, hidden chars & brand spoofing. 100% local in your browser with zero uploads or storage!</p>
+        <div class="privacy-badge" id="linkXrayPrivacyBadge" style="margin-top: 10px;">🔒 100% Private: No URL or QR image leaves your browser or is saved</div>
+      </div>
+
+      <div id="linkXrayPresets" class="ai-chip-row" style="margin-bottom: 12px;">
+        <button type="button" class="btn-filter" data-lx-preset="homograph">🧪 Demo: Homograph Attack</button>
+        <button type="button" class="btn-filter" data-lx-preset="atsign">🧪 Demo: @ Deception</button>
+        <button type="button" class="btn-filter" data-lx-preset="shortener">🧪 Demo: Shortened Link</button>
+        <button type="button" class="btn-filter" data-lx-preset="official">🧪 Demo: Official .edu.jo</button>
+      </div>
+
+      <form id="linkXrayForm" class="p2p-connect-bar" style="margin-bottom: 14px;">
+        <input type="text" id="linkXrayInput" dir="ltr" placeholder="Paste a suspicious URL here (e.g. https://...)" autocomplete="off" spellcheck="false" required>
+        <button type="submit" id="linkXraySubmitBtn" class="btn-primary" style="padding: 10px 20px;">🔬 Analyze Link</button>
+        <button type="button" id="linkXrayClearBtn" class="btn-reset" style="padding: 10px 14px;">Clear</button>
+      </form>
+
+      <label id="qrDropZone" class="lx-qr-drop" for="qrFileInput">
+        <input type="file" id="qrFileInput" accept="image/*" style="display: none;">
+        <span id="qrUploadLabel">📷 Or upload a QR code image to inspect safely before scanning</span>
+      </label>
+      <div id="qrDecodeStatus" class="lx-qr-status" style="display: none;"></div>
+
+      <div id="linkXrayResult" style="display: none; margin-top: 16px;"></div>
+    </section>
+
   </main>
 
   <!-- Floating In-Site AI Assistant Popup Drawer -->
@@ -715,18 +761,20 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261223b"></script>
+  <script src="i18n-data.js?v=20261223f"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js?v=20261222"></script>
   <script src="password-analyzer.js?v=20261222"></script>
   <script src="checklists.js?v=20261222"></script>
   <script src="scams-hub.js?v=20261222"></script>
   <script src="quiz.js?v=20261222"></script>
-  <script src="navigation.js?v=20261222"></script>
+  <script src="navigation.js?v=20261223f"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261223c"></script>
   <script src="chat-p2p.js?v=20261223b"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="link-xray.js?v=20261223f"></script>
   <script src="ai-assistant.js?v=20261223d"></script>
-  <script src="main.js"></script>
+  <script src="main.js?v=20261223f"></script>
 </body>
 </html>
