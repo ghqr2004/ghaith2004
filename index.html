@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="theme-colors.css?v=20261222i">
   <link rel="stylesheet" href="layout.css?v=20261222j">
   <link rel="stylesheet" href="auth.css?v=20261223a">
-  <link rel="stylesheet" href="chat-ai.css?v=20261223e">
+  <link rel="stylesheet" href="chat-ai.css?v=20261223d">
 </head>
 <body>
 
@@ -187,10 +187,6 @@
         <span>💬</span>
         <span data-i18n="loc_btn_comm">Direct Chat (@username)</span>
       </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="email-check">
-        <span>📧</span>
-        <span data-i18n="loc_btn_email">Email Check</span>
-      </button>
       <button type="button" class="loc-tab-btn" data-loc-btn="ai-assistant">
         <span>🤖</span>
         <span data-i18n="loc_btn_ai">Cybersecurity AI</span>
@@ -271,18 +267,6 @@
           <div class="loc-card-footer">
             <span data-i18n="hub_enter_btn">Open Page →</span>
             <span class="entropy-badge" style="color: #10b981;">🔒 PostgreSQL</span>
-          </div>
-        </div>
-
-        <div class="location-hub-card" data-open-loc="email-check">
-          <div>
-            <div class="loc-card-icon">📧</div>
-            <h3 data-i18n="hub_card7_t">7. Gmail Validity & Breach Checker</h3>
-            <p data-i18n="hub_card7_d">Check email syntax, DNS MX records, public data breaches (zero-storage), and active portal devices.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge" style="color: #38bdf8;">Live MX + Breach</span>
           </div>
         </div>
 
@@ -672,34 +656,6 @@
       </div>
     </section>
 
-    <!-- Location 7: Gmail Validity, Breach & Devices Checker -->
-    <section id="email-check" class="card portal-section-hidden">
-      <div class="section-header">
-        <h2 id="emailCheckTitle">📧 Gmail Validity, Breach & Devices Checker</h2>
-        <p id="emailCheckDesc">Verifies email syntax & active MX mail servers, scans public data breaches (never stored!), and shows your real active devices on this portal.</p>
-      </div>
-
-      <form id="emailCheckForm" class="p2p-connect-bar" style="margin-bottom: 16px;">
-        <input type="email" id="emailCheckInput" dir="ltr" placeholder="e.g. example@gmail.com" autocomplete="email" required>
-        <button type="submit" id="emailCheckSubmitBtn" class="btn-primary" style="padding: 10px 20px;">🔍 Check Email Now</button>
-      </form>
-
-      <div id="emailCheckError" class="auth-error-msg" style="margin-bottom: 14px;"></div>
-
-      <div id="emailCheckResults" class="ec-results-grid" style="display: none;"></div>
-
-      <div class="ec-card" style="margin-top: 18px;">
-        <div class="ec-card-head">
-          <h4 id="portalSessionsTitle">🖥️ Your Active Devices on This Portal</h4>
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span class="entropy-badge" id="portalSessionsCountBadge">0</span>
-            <button type="button" id="revokeAllDevicesBtn" class="btn-reset" style="display: none; padding: 5px 12px; font-size: 0.78rem; color: var(--danger-color);">Sign Out All Devices</button>
-          </div>
-        </div>
-        <div id="portalActiveSessionsList" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;"></div>
-      </div>
-    </section>
-
   </main>
 
   <!-- Floating In-Site AI Assistant Popup Drawer -->
@@ -759,19 +715,18 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261223e"></script>
+  <script src="i18n-data.js?v=20261223b"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js?v=20261222"></script>
   <script src="password-analyzer.js?v=20261222"></script>
   <script src="checklists.js?v=20261222"></script>
   <script src="scams-hub.js?v=20261222"></script>
   <script src="quiz.js?v=20261222"></script>
-  <script src="navigation.js?v=20261223e"></script>
+  <script src="navigation.js?v=20261222"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261223c"></script>
   <script src="chat-p2p.js?v=20261223b"></script>
-  <script src="email-checker.js?v=20261223e"></script>
   <script src="ai-assistant.js?v=20261223d"></script>
-  <script src="main.js?v=20261223e"></script>
+  <script src="main.js"></script>
 </body>
 </html>

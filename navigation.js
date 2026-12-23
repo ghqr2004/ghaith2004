@@ -1,5 +1,5 @@
 window.PortalNavigation = (function () {
-  var SECTIONS = ['password-analyzer', 'checklists', 'scams', 'quiz', 'community', 'email-check', 'ai-assistant'];
+  var SECTIONS = ['password-analyzer', 'checklists', 'scams', 'quiz', 'community', 'ai-assistant'];
   var currentTarget = 'hub';
 
   function updateBackLabel() {
