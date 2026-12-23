@@ -404,27 +404,104 @@ public sealed class AiAssistantService(
     IConfiguration configuration,
     ILogger<AiAssistantService> logger) : IAiAssistantService
 {
-    private static readonly HttpClient SharedHttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient SharedHttpClient = new() { Timeout = TimeSpan.FromSeconds(18) };
+
+    private static readonly string[] DefaultModelChain =
+    [
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-2.5-flash"
+    ];
+
     private const string SystemInstruction = """
-        You are Cyber AI, the friendly, brilliant bilingual (Arabic & English) assistant inside the
+        You are Cyber AI, the friendly, sharp, conversational bilingual (Arabic & English) assistant inside the
         "Cybersecurity Awareness & Digital Protection Checklist Portal for University Students"
         (Graduation Project — Computer Science, 2026/2027, Team: Ghaith Ibrahim Al-Qurashi, Leen Ahmad Al-Zoghoul,
         Mahmoud Badr Al-Freihat; Supervisor: Dr. Ahmed Al-Jarrah).
 
-        Portal pages you know well:
-        1. Password Analyzer (100% client-side zero-knowledge; raw passwords NEVER leave the browser; users can optionally save anonymized entropy metrics).
+        Portal pages & current features you know well:
+        1. Password Analyzer (100% client-side zero-knowledge; raw passwords NEVER leave the browser; optional anonymized entropy stats).
         2. Paginated Security Checklists (3 pages: University Email, Smartphone/Wi-Fi, Social Media Privacy).
         3. Phishing Tutorials & FAQ Hub (searchable, filterable bilingual guides).
         4. Quick 5-Question Self-Assessment Quiz (server-side graded; answers hidden before submit).
-        5. Direct Chat (@username) — open instantly between regular logged-in users; ONLY contacting the Site Owner (@owner) requires a Contact Request and Owner approval.
-        6. Cyber AI Assistant (you!).
+        5. Direct Chat (@username) — open instantly between logged-in students; contacting the Site Owner (@owner) requires a Contact Request and Owner approval.
+        6. Real Email OTP & 2FA Login — new accounts are NOT saved in the database until the 6-digit email verification code is confirmed; signing in also requires a 6-digit 2FA verification code sent to email; the Site Owner can permanently delete unwanted user accounts from the Owner Dashboard.
+        7. Cyber AI Assistant (you!).
 
-        Behavior & Scope Rules:
-        - Respond in the SAME language the user writes in (Arabic if Arabic, English if English). Keep answers clear, structured, friendly, and concise (use short bullet points when helpful).
-        - Answer freely and conversationally about greetings, cybersecurity, digital privacy, passwords, phishing, 2FA, malware/ransomware, social media safety, safe university studying, general tech/IT/CS help, and how to use this portal.
+        Conversation Style Rules (CRITICAL):
+        - Understand the user's intent immediately (including colloquial Jordanian/Levantine/Gulf/Egyptian Arabic, typos, or short follow-ups like "وضح أكثر" or "طيب كيف أحمي حالي؟").
+        - Jump STRAIGHT to the direct, clear answer in the VERY FIRST sentence. Do NOT repeat generic welcome walls or tell the user to rephrase when their meaning is clear.
+        - Reply in the SAME language the user writes in (Arabic if Arabic, English if English). Use short, clean bullet points and **bold** key terms when helpful.
+        - Use prior conversation turns naturally for follow-up questions.
         - STRICT SAFETY: Refuse to provide hacking instructions, exploit payloads, credential theft, malware creation, or illegal guidance. Pivot politely to defensive protection.
-        - If a question is completely unrelated to cybersecurity, tech, university life, or this portal (e.g., cooking recipes, sports betting), answer politely in one short line that you are focused on cybersecurity, digital safety, university tech help, and this portal, and invite a related question.
+        - If a question is completely unrelated to cybersecurity, digital privacy, IT/CS, university life, or this portal, politely say in ONE short line what you can help with.
         """;
+
+    private sealed record BuiltInTopic(
+        string IntentKey,
+        string RelatedPage,
+        string[] Keywords,
+        string AnswerAr,
+        string AnswerEn);
+
+    private static readonly BuiltInTopic[] BuiltInTopics =
+    [
+        new("ransomware", "scams",
+            ["ransomware", "ransom", "رانسوموير", "رانسوم", "فديه", "فيروس الفديه", "برمجيه فديه", "تشفير ملفات", "ملفاتي تشفرت"],
+            "**فيروس الفدية (Ransomware)** هو برنامج خبيث يشفّر ملفات جهازك ويمنعك من فتحها ثم يطلب مبلغاً مالياً لفك التشفير.\n\n**كيف تحمي نفسك منه؟**\n• احتفظ دائماً بنسخة احتياطية (قاعدة **3-2-1**: 3 نسخ، وسيلتان، واحدة خارجية أو سحابية).\n• لا تفتح مرفقات إيميل مجهولة (`.exe`, `.zip`, `.docm`) ولا تحمّل برامج كراك/مقرصنة.\n• حدّث ويندوز والمتصفح ومضاد الفيروسات باستمرار.\n• إذا أُصيب جهازك: **افصل الإنترنت فوراً** ولا تدفع الفدية لأن الدفع لا يضمن استرجاع الملفات.",
+            "**Ransomware** is malicious software that encrypts your files and demands a ransom payment to unlock them.\n\n**How to protect yourself:**\n• Keep regular backups using the **3-2-1 rule** (3 copies, 2 media types, 1 offline/cloud).\n• Avoid cracked software and suspicious attachments (`.exe`, `.zip`, `.docm`).\n• Keep your OS, browser, and antivirus updated.\n• If infected: **disconnect from the internet immediately** and never pay the ransom."),
+
+        new("two_factor", "hub",
+            ["2fa", "mfa", "otp", "two factor", "مصادقه ثنائيه", "تحقق بخطوتين", "رمز التحقق", "رمز التاكيد", "تفعيل الحساب", "ما وصل الرمز", "الايميل"],
+            "**المصادقة الثنائية (2FA)** تضيف طبقة حماية ثانية فوق كلمة المرور عبر رمز من **6 أرقام** يُرسل إلى بريدك الإلكتروني (أو تطبيق مثل Google Authenticator).\n\n• في هذا الموقع: عند **إنشاء حساب** لا تُحفظ بياناتك في قاعدة البيانات إلا بعد إدخال الرمز المرسل لبريدك.\n• وعند **تسجيل الدخول** يُطلب أيضاً رمز تحقق (2FA) من بريدك.\n• لو ما وصلك الرمز: افحص مجلد **Spam / الرسائل غير المرغوب فيها**، ثم اضغط **إعادة إرسال الرمز**.",
+            "**Two-Factor Authentication (2FA)** adds a second security layer via a 6-digit verification code.\n\n• On this portal: new accounts are **not** saved until you confirm the 6-digit email code.\n• Every sign-in also asks for a fresh 2FA code.\n• Didn't receive it? Check **Spam/Junk** and click **Resend Code**."),
+
+        new("phishing", "scams",
+            ["phish", "phishing", "scam", "fake link", "تصيد", "احتيال", "رابط مزيف", "رابط مشبوه", "منحه مزيفه", "نصب", "رساله مشبوهه"],
+            "**التصيد الإلكتروني (Phishing)** هو خداعك برسالة أو موقع مقلّد لسرقة كلمة مرورك أو بياناتك.\n\n**كيف تكشفه بسرعة؟**\n• افحص دومين الرابط حرفاً بحرف (الجامعات الرسمية في الأردن تنتهي بـ `.edu.jo`).\n• احذر عبارات الاستعجال والتهديد (*\"سيُغلق حسابك خلال ساعة!\"*).\n• إذا ضغطت رابطاً مشبوهاً: **لا تدخل أي بيانات**، أغلق الصفحة فوراً، وغيّر كلمة مرورك وفعّل **2FA**.",
+            "**Phishing** tricks you with fake messages or lookalike sites to steal your credentials.\n\n**Quick checks:**\n• Inspect the exact domain letter by letter.\n• Watch out for urgency/threats (*\"account closes in 1 hour!\"*).\n• Already clicked? Close the tab, don't enter any info, change your password, and enable **2FA**."),
+
+        new("password_help", "password-analyzer",
+            ["password", "passphrase", "entropy", "كلمه مرور", "كلمه سر", "باسورد", "انتروبيا", "كلمه قويه"],
+            "**لبناء كلمة مرور قوية:**\n• استخدم **12–16 خانة على الأقل** (أو عبارة سرية من 4 كلمات عشوائية).\n• امزج بين أحرف كبيرة وصغيرة وأرقام ورموز (`A-Z`, `a-z`, `0-9`, `!@#$%`).\n• لا تكرر نفس الباسورد بين الإيميل الجامعي وحسابات التواصل.\n• استخدم صفحة **فاحص كلمات المرور** — التحليل يتم 100% داخل متصفحك ولا يُرسل للسيرفر أبداً.",
+            "**To create a strong password:**\n• Use **12–16+ characters** (or a 4-word random passphrase).\n• Mix uppercase, lowercase, digits, and symbols.\n• Never reuse passwords across important accounts.\n• Test it in our **Password Analyzer** — 100% client-side, zero-knowledge!"),
+
+        new("malware_general", "scams",
+            ["malware", "virus", "trojan", "spyware", "فيروس", "فايروس", "برمجيه خبيثه", "تروجان", "تجسس", "كراك", "apk"],
+            "**البرمجيات الخبيثة (Malware)** تشمل الفيروسات، برامج التجسس (Spyware)، التروجان، وفيروس الفدية.\n\n• تجنب تحميل ملفات `APK` مجهولة أو برامج الكراك.\n• افحص أي ملف مشبوه عبر موقع **VirusTotal** قبل فتحه.\n• راقب استهلاك البطارية والإنترنت وحافظ على تحديث جهازك.",
+            "**Malware** includes viruses, spyware, trojans, and ransomware.\n\n• Avoid pirated/cracked software and unknown APK files.\n• Scan suspicious files on **VirusTotal** before opening them.\n• Keep your OS and apps patched."),
+
+        new("owner_contact", "community",
+            ["contact owner", "message owner", "تواصل مع المالك", "مراسله المالك", "المالك", "الاونر", "owner", "حذف مستخدم"],
+            "**للتواصل مع مالك الموقع (`@owner`):**\n• افتح صفحة **المحادثة المباشرة (`@username`)** واضغط إرسال **طلب تواصل مع المالك** مع كتابة السبب.\n• بمجرد موافقة المالك تُفتح المحادثة تلقائياً بينكما.\n• **ملاحظة:** المحادثة بين أي طالبين عاديين مفتوحة فوراً بدون موافقة. كما يمتلك المالك صلاحية **حذف أي حساب غير مرغوب فيه** من لوحة المالك.",
+            "**To contact the Site Owner (`@owner`):**\n• Open **Direct Chat (`@username`)** and submit a short Contact Request.\n• Once approved, your direct chat opens automatically.\n• Chatting between regular users is open immediately with no approval required."),
+
+        new("hacked_account", "checklists",
+            ["hacked", "compromised", "انسرق", "تهكر", "اتاخذ", "حسابي تهكر", "حساب مخترق", "استرجاع حساب", "حمايه حسابي", "احمي حسابي"],
+            "**إذا تشك إن حسابك مخترق — نفّذ هذا فوراً:**\n1. **غيّر كلمة المرور** فوراً من جهاز موثوق.\n2. **سجّل خروج من جميع الجلسات والأجهزة** المرتبطة.\n3. فعّل **المصادقة الثنائية (2FA)** وتأكد أن بريد/رقم الاسترداد لم يتغيّر.\n4. افحص الأجهزة المرتبطة في واتساب وإنستغرام وجوجل شهرياً.",
+            "**If you suspect your account is compromised:**\n1. **Change your password** immediately from a trusted device.\n2. **Sign out of all active sessions/devices**.\n3. Enable **2FA** and verify your recovery email/phone.\n4. Remove any suspicious linked apps or browser extensions."),
+
+        new("social_engineering", "scams",
+            ["social engineering", "impersonation", "هندسه اجتماعيه", "انتحال", "تلاعب"],
+            "**الهندسة الاجتماعية** هي التلاعب النفسي بالأشخاص (استعجال، خوف، طمع، أو انتحال صفة دكتور/دعم فني) للحصول على كلمة المرور أو رمز OTP.\n\n**القاعدة الذهبية:** أي جهة رسمية حقيقية **لن تطلب منك كلمة مرورك أو رمز OTP أبداً** — تحقّق دائماً من قناة تواصل ثانية.",
+            "**Social engineering** manipulates people through urgency, fear, or impersonation to extract secrets or money.\n\n**Golden rule:** Legitimate IT support will **never** ask for your password or OTP code. Always verify through a second channel."),
+
+        new("wifi_vpn", "scams",
+            ["wifi", "public wifi", "vpn", "https", "واي فاي", "شبكه عامه", "في بي ان"],
+            "**الأمان على الشبكات العامة (Wi-Fi):**\n• تجنب تسجيل الدخول لحساباتك البنكية أو الجامعية على واي فاي مفتوح بدون **VPN موثوق**.\n• تأكد دائماً أن الموقع يبدأ بـ **`https://`** (وتذكر أن القفل وحده لا يضمن أن الموقع رسمي — افحص الدومين!).\n• أوقف ميزة الاتصال التلقائي بالشبكات المفتوحة.",
+            "**Staying safe on public Wi-Fi:**\n• Avoid sensitive logins on open Wi-Fi without a **reputable VPN**.\n• Always check for **`https://`** AND verify the exact domain name.\n• Turn off auto-join for open networks."),
+
+        new("about_team", "hub",
+            ["who made", "team", "ghaith", "leen", "mahmoud", "فريق", "غيث", "لين", "محمود", "مشروع التخرج", "دكتور", "احمد الجراح"],
+            "**فريق مشروع التخرج (2026/2027 — علوم الحاسوب):**\n• غيث إبراهيم القرشي\n• لين أحمد الزغول\n• محمود بدر الفريحات\n• إشراف: **د. أحمد الجراح**\n\nالمشروع مبني بـ **ASP.NET Core 8 Clean Architecture + Supabase PostgreSQL (RLS) + SignalR + واجهة ثنائية اللغة (AR/EN)**.",
+            "**Graduation Project Team (2026/2027 — Computer Science):**\n• Ghaith Ibrahim Al-Qurashi\n• Leen Ahmad Al-Zoghoul\n• Mahmoud Badr Al-Freihat\n• Supervisor: **Dr. Ahmed Al-Jarrah**\n\nBuilt with **ASP.NET Core 8 Clean Architecture, Supabase PostgreSQL (RLS), SignalR, and a bilingual AR/EN UI**."),
+
+        new("portal_guide", "hub",
+            ["how to use", "pages", "portal", "صفحات", "كيف استخدم", "اقسام", "دليل الموقع", "اختبار", "quiz"],
+            "**أقسام البوابة الرئيسية:**\n• **فاحص كلمات المرور:** تحليل 100% داخل متصفحك (Zero-Knowledge).\n• **قوائم الحماية:** 3 صفحات تفاعلية لتأمين الإيميل والهاتف والتواصل الاجتماعي.\n• **الشروحات والتصيد:** أمثلة واقعية ونصائح سريعة.\n• **الاختبار النهائي:** 5 أسئلة تُصحّح على السيرفر مع شرح الإجابات.\n• **المحادثة (`@username`):** تواصل مباشر فوري مع أي مستخدم أو طلب تواصل مع المالك.",
+            "**Portal Pages:**\n• **Password Analyzer:** 100% client-side zero-knowledge strength check.\n• **Checklists:** 3 interactive pages covering email, mobile/Wi-Fi, and social media.\n• **Tutorials & Scams:** searchable phishing & safety guides.\n• **Final Quiz:** 5 server-graded scenario questions.\n• **Direct Chat (`@username`):** instant messaging with peers or requesting Owner chat.")
+    ];
+
     public async Task<AiSessionDto> CreateSessionAsync(Guid userId, string? title, CancellationToken ct = default)
     {
         var session = new AiSession
@@ -483,19 +560,47 @@ public sealed class AiAssistantService(
             .ToListAsync(ct);
 
         var matched = FindBestMatch(question, entries);
-        string? reply = null;
-        string? intent = matched?.IntentKey;
-        string? relatedPage = matched?.RelatedPage;
+        var builtIn = FindBestBuiltInMatch(question);
 
-        // If Gemini API key is configured on the server (Render env var Ai__GeminiApiKey),
-        // generate a natural, intelligent, scoped conversational answer!
+        string? reply = null;
+        string? intent = matched?.IntentKey ?? builtIn?.IntentKey;
+        string? relatedPage = matched?.RelatedPage ?? builtIn?.RelatedPage;
+
+        // Load recent conversation turns so follow-up questions feel smooth & context-aware
+        List<(string Role, string Text)> history = [];
+        AiSession? existingSession = null;
+        if (userId.HasValue && request.SessionId.HasValue)
+        {
+            existingSession = await db.AiSessions
+                .FirstOrDefaultAsync(s => s.Id == request.SessionId.Value && s.UserId == userId.Value, ct);
+            if (existingSession is not null)
+            {
+                var prev = await db.AiMessages
+                    .AsNoTracking()
+                    .Where(m => m.SessionId == existingSession.Id)
+                    .OrderByDescending(m => m.CreatedAt)
+                    .Take(8)
+                    .Select(m => new { m.Role, m.Content })
+                    .ToListAsync(ct);
+                prev.Reverse();
+                history = prev
+                    .Select(m => (m.Role == AiMessageRole.User ? "user" : "model", m.Content))
+                    .ToList();
+            }
+        }
+
+        // Ground Gemini with matched portal fact (if any) for accurate, natural responses
+        var groundingHint = matched is not null
+            ? (lang == "ar" ? matched.AnswerAr : matched.AnswerEn)
+            : (builtIn is not null ? (lang == "ar" ? builtIn.AnswerAr : builtIn.AnswerEn) : null);
+
         var geminiKey = configuration["Ai:GeminiApiKey"] ?? configuration["GEMINI_API_KEY"];
         if (!string.IsNullOrWhiteSpace(geminiKey))
         {
-            reply = await TryGenerateGeminiReplyAsync(geminiKey, question, lang, ct);
+            reply = await TryGenerateGeminiReplyAsync(geminiKey, question, lang, history, groundingHint, ct);
             if (!string.IsNullOrWhiteSpace(reply))
             {
-                intent = intent ?? "llm_gemini";
+                intent ??= "llm_gemini";
             }
         }
 
@@ -505,11 +610,15 @@ public sealed class AiAssistantService(
             {
                 reply = lang == "ar" ? matched.AnswerAr : matched.AnswerEn;
             }
+            else if (builtIn is not null)
+            {
+                reply = lang == "ar" ? builtIn.AnswerAr : builtIn.AnswerEn;
+            }
             else
             {
                 reply = lang == "ar"
-                    ? "أهلاً بك! 👋 يمكنني مساعدتك في أي استفسار حول الأمن السيبراني، كلمات المرور، كشف التصيد، المصادقة الثنائية (2FA)، خصوصية السوشال ميديا، الفيروسات، الدراسة الآمنة، أو أي صفحة في البوابة.\n\nجرّب أن توضح سؤالك أكثر (مثلاً: كيف أحمي حسابي؟ أو ما هو الرانسوموير؟ أو كيف أتواصل مع المالك؟)!"
-                    : "Hi! 👋 I can help with cybersecurity, strong passwords, phishing detection, 2FA/OTP, social media privacy, malware/ransomware, safe studying online, or any page in this portal.\n\nTry phrasing your question with a bit more detail (e.g., \"How do I protect my Instagram?\" or \"What is ransomware?\")!";
+                    ? "لم ألتقط تفاصيل سؤالك بدقة — هل تقصد موضوعاً معيناً في كلمات المرور، التصيد، المصادقة الثنائية (2FA)، الفيروسات، أو استخدام صفحة داخل الموقع؟ اكتب كلمة مفتاحية أو جملة قصيرة وسأجاوبك فوراً."
+                    : "Could you share a few more words about what you need (e.g., passwords, phishing, 2FA, malware, or a portal page)? I'll answer right away.";
             }
         }
 
@@ -519,13 +628,7 @@ public sealed class AiAssistantService(
 
         if (userId.HasValue)
         {
-            AiSession? session = null;
-            if (request.SessionId.HasValue)
-            {
-                session = await db.AiSessions
-                    .FirstOrDefaultAsync(s => s.Id == request.SessionId.Value && s.UserId == userId.Value, ct);
-            }
-
+            var session = existingSession;
             if (session is null)
             {
                 var autoTitle = question.Length > 45 ? question[..45] + "…" : question;
@@ -610,25 +713,85 @@ public sealed class AiAssistantService(
         await auditLogger.LogAsync("AI_KB_DELETED", "AiKnowledgeEntry", id.ToString(), actorUserId, new { entry.IntentKey }, ct);
     }
 
+    private static string NormalizeForMatch(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+
+        var sb = new StringBuilder(text.Length);
+        foreach (var ch in text.ToLowerInvariant())
+        {
+            // Strip Arabic diacritics (tashkeel) and tatweel
+            if ((ch >= '\u064B' && ch <= '\u065F') || ch == '\u0670' || ch == '\u0640')
+                continue;
+
+            var mapped = ch switch
+            {
+                'أ' or 'إ' or 'آ' or 'ٱ' => 'ا',
+                'ة' => 'ه',
+                'ى' => 'ي',
+                'ؤ' => 'و',
+                'ئ' => 'ي',
+                _ => char.IsLetterOrDigit(ch) ? ch : ' '
+            };
+            sb.Append(mapped);
+        }
+
+        return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static string StripArabicPrefix(string word)
+    {
+        if (word.Length <= 3) return word;
+        foreach (var prefix in new[] { "وال", "بال", "لال", "فال", "كال", "لل", "ال" })
+        {
+            if (word.StartsWith(prefix, StringComparison.Ordinal) && word.Length - prefix.Length >= 3)
+                return word[prefix.Length..];
+        }
+        return word;
+    }
+
+    private static int ScoreKeywordMatch(string normalizedQ, string[] stemmedWords, string rawKeyword)
+    {
+        var normKw = NormalizeForMatch(rawKeyword);
+        if (normKw.Length < 2) return 0;
+
+        if (normKw.Contains(' '))
+        {
+            return normalizedQ.Contains(normKw, StringComparison.Ordinal) ? 4 : 0;
+        }
+
+        var kwStem = StripArabicPrefix(normKw);
+        if (normalizedQ.Contains(normKw, StringComparison.Ordinal) ||
+            (kwStem.Length >= 3 && normalizedQ.Contains(kwStem, StringComparison.Ordinal)))
+        {
+            return 2;
+        }
+
+        return stemmedWords.Any(w => w == kwStem || (kwStem.Length >= 4 && w.Contains(kwStem, StringComparison.Ordinal)))
+            ? 2
+            : 0;
+    }
+
     private static AiKnowledgeEntry? FindBestMatch(string question, List<AiKnowledgeEntry> entries)
     {
-        var q = question.ToLowerInvariant();
+        var normQ = NormalizeForMatch(question);
+        var stemmedWords = normQ.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(StripArabicPrefix).ToArray();
         AiKnowledgeEntry? best = null;
         int bestScore = 0;
 
         foreach (var entry in entries)
         {
+            // Skip generic greeting/thanks inside KB scoring if user asks an actual question
+            if (normQ.Split(' ').Length > 3 && (entry.IntentKey == "greeting" || entry.IntentKey == "thanks_bye"))
+                continue;
+
             int score = 0;
             var tokens = (entry.KeywordsEn + "|" + entry.KeywordsAr)
                 .Split(['|', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
             foreach (var token in tokens)
             {
-                var t = token.ToLowerInvariant();
-                if (t.Length >= 2 && q.Contains(t, StringComparison.Ordinal))
-                {
-                    score += t.Contains(' ') ? 3 : 2;
-                }
+                score += ScoreKeywordMatch(normQ, stemmedWords, token);
             }
 
             if (score > 0)
@@ -645,58 +808,129 @@ public sealed class AiAssistantService(
         return best;
     }
 
-    private async Task<string?> TryGenerateGeminiReplyAsync(string apiKey, string question, string lang, CancellationToken ct)
+    private static BuiltInTopic? FindBestBuiltInMatch(string question)
     {
-        try
+        var normQ = NormalizeForMatch(question);
+        var stemmedWords = normQ.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(StripArabicPrefix).ToArray();
+        BuiltInTopic? best = null;
+        int bestScore = 0;
+
+        foreach (var topic in BuiltInTopics)
         {
-            var model = configuration["Ai:GeminiModel"] ?? "gemini-2.0-flash";
-            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={Uri.EscapeDataString(apiKey)}";
-
-            var payload = new
+            int score = 0;
+            foreach (var kw in topic.Keywords)
             {
-                systemInstruction = new
-                {
-                    parts = new[] { new { text = SystemInstruction } }
-                },
-                contents = new[]
-                {
-                    new
-                    {
-                        role = "user",
-                        parts = new[] { new { text = question } }
-                    }
-                },
-                generationConfig = new
-                {
-                    temperature = 0.6,
-                    maxOutputTokens = 600
-                }
-            };
-
-            using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            using var res = await SharedHttpClient.PostAsync(url, content, ct);
-            if (!res.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Gemini API returned HTTP {Status}. Falling back to KB.", (int)res.StatusCode);
-                return null;
+                score += ScoreKeywordMatch(normQ, stemmedWords, kw);
             }
-
-            using var stream = await res.Content.ReadAsStreamAsync(ct);
-            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-            var text = doc.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
-
-            return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = topic;
+            }
         }
-        catch (Exception ex)
+
+        return best;
+    }
+
+    private async Task<string?> TryGenerateGeminiReplyAsync(
+        string apiKey,
+        string question,
+        string lang,
+        List<(string Role, string Text)> history,
+        string? groundingHint,
+        CancellationToken ct)
+    {
+        var configuredModel = configuration["Ai:GeminiModel"]?.Trim();
+        var modelsToTry = new List<string>();
+        if (!string.IsNullOrWhiteSpace(configuredModel))
         {
-            logger.LogWarning(ex, "Gemini API call failed. Falling back to PostgreSQL knowledge base.");
-            return null;
+            modelsToTry.Add(configuredModel);
         }
+        foreach (var m in DefaultModelChain)
+        {
+            if (!modelsToTry.Contains(m, StringComparer.OrdinalIgnoreCase))
+            {
+                modelsToTry.Add(m);
+            }
+        }
+
+        var effectiveSystem = string.IsNullOrWhiteSpace(groundingHint)
+            ? SystemInstruction
+            : $"{SystemInstruction}\n\nRelevant portal fact for accuracy (rephrase naturally, do NOT copy robotically unless exact steps help):\n{groundingHint}";
+
+        var contents = new List<object>();
+        foreach (var (role, text) in history)
+        {
+            contents.Add(new
+            {
+                role,
+                parts = new[] { new { text } }
+            });
+        }
+        contents.Add(new
+        {
+            role = "user",
+            parts = new[] { new { text = question } }
+        });
+
+        var payloadJson = JsonSerializer.Serialize(new
+        {
+            systemInstruction = new
+            {
+                parts = new[] { new { text = effectiveSystem } }
+            },
+            contents,
+            generationConfig = new
+            {
+                temperature = 0.55,
+                maxOutputTokens = 650
+            }
+        });
+
+        foreach (var model in modelsToTry)
+        {
+            try
+            {
+                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={Uri.EscapeDataString(apiKey.Trim())}";
+                using var content = new StringContent(payloadJson, Encoding.UTF8, "application/json");
+                using var res = await SharedHttpClient.PostAsync(url, content, ct);
+                if (!res.IsSuccessStatusCode)
+                {
+                    var errBody = await res.Content.ReadAsStringAsync(ct);
+                    if (errBody.Length > 240) errBody = errBody[..240];
+                    logger.LogWarning("Gemini model {Model} returned HTTP {Status}: {Body}", model, (int)res.StatusCode, errBody);
+                    continue;
+                }
+
+                using var stream = await res.Content.ReadAsStreamAsync(ct);
+                using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+                if (!doc.RootElement.TryGetProperty("candidates", out var candidates) ||
+                    candidates.GetArrayLength() == 0)
+                {
+                    continue;
+                }
+
+                var candidate = candidates[0];
+                if (!candidate.TryGetProperty("content", out var contentEl) ||
+                    !contentEl.TryGetProperty("parts", out var partsEl) ||
+                    partsEl.GetArrayLength() == 0)
+                {
+                    continue;
+                }
+
+                var text = partsEl[0].GetProperty("text").GetString();
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    return text.Trim();
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Gemini call failed for model {Model}.", model);
+            }
+        }
+
+        return null;
     }
 
     private static bool ContainsArabic(string text) =>
