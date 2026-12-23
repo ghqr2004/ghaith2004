@@ -1,0 +1,325 @@
+/* ============================================================================
+   3D Cinematic Cybersecurity Login Intro Overlay (GPU-Accelerated)
+   - Zero video downloads (0ms load, crisp 4K / Retina, 60fps)
+   - 3D rotating orbital rings + holographic shield + laser scan + progress bar
+   ============================================================================ */
+
+.cyber-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #07192d 0%, #030a14 55%, #010409 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cyber-intro-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cyber-intro-overlay.exiting {
+  opacity: 0;
+  transform: scale(1.07);
+  pointer-events: none;
+}
+
+.cyber-intro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cyber-intro-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 30%, rgba(1, 4, 10, 0.85) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(56, 189, 248, 0.025) 0px,
+      rgba(56, 189, 248, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  pointer-events: none;
+}
+
+.cyber-intro-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 20px;
+  max-width: 520px;
+  width: 100%;
+}
+
+/* 3D Holographic Shield Assembly */
+.cyber-shield-3d {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.cyber-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transform-style: preserve-3d;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.28);
+}
+
+.cyber-orbit-1 {
+  width: 204px;
+  height: 204px;
+  border-top-color: #38bdf8;
+  border-bottom-color: rgba(56, 189, 248, 0.35);
+  animation: orbitSpin3D1 3.2s linear infinite;
+}
+
+.cyber-orbit-2 {
+  width: 170px;
+  height: 170px;
+  border-left-color: #10b981;
+  border-right-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.25);
+  animation: orbitSpin3D2 2.4s linear infinite reverse;
+}
+
+.cyber-orbit-3 {
+  width: 138px;
+  height: 138px;
+  border: 1.5px dashed rgba(125, 211, 252, 0.55);
+  animation: orbitFlatSpin 8s linear infinite;
+}
+
+.cyber-hex-pulse {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 70%);
+  animation: introGlowPulse 1.6s ease-in-out infinite alternate;
+}
+
+.cyber-intro-overlay.granted .cyber-hex-pulse {
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.38) 0%, transparent 70%);
+}
+
+.cyber-shield-core {
+  position: relative;
+  width: 96px;
+  height: 108px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.65));
+  animation: shieldFloat3D 2.4s ease-in-out infinite;
+  transition: filter 0.35s ease, transform 0.35s ease;
+}
+
+.cyber-intro-overlay.granted .cyber-shield-core {
+  filter: drop-shadow(0 0 32px rgba(16, 185, 129, 0.9));
+  transform: scale(1.08);
+}
+
+.cyber-shield-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cyber-shield-path {
+  fill: rgba(7, 25, 45, 0.92);
+  stroke: #38bdf8;
+  stroke-width: 3;
+  transition: stroke 0.35s ease, fill 0.35s ease;
+}
+
+.cyber-intro-overlay.granted .cyber-shield-path {
+  stroke: #10b981;
+  fill: rgba(6, 44, 34, 0.92);
+}
+
+.cyber-shield-glyph {
+  position: absolute;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #e0f2fe;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.35s ease;
+}
+
+.cyber-intro-overlay.granted .cyber-shield-glyph {
+  color: #6ee7b7;
+  text-shadow: 0 0 18px rgba(16, 185, 129, 0.95);
+  transform: scale(1.18);
+}
+
+/* Sweeping vertical laser scan beam */
+.cyber-scan-line {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #e0f2fe, #38bdf8, transparent);
+  box-shadow: 0 0 14px #38bdf8, 0 0 28px rgba(56, 189, 248, 0.7);
+  animation: shieldScanBeam 1.25s ease-in-out infinite;
+}
+
+.cyber-intro-overlay.granted .cyber-scan-line {
+  opacity: 0;
+}
+
+/* Typography & Telemetry */
+.cyber-intro-brand {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin-bottom: 8px;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.cyber-intro-title {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #f8fafc;
+  margin: 0 0 6px;
+  letter-spacing: 0.3px;
+}
+
+.cyber-intro-user {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  min-height: 22px;
+  margin-bottom: 14px;
+  font-family: Consolas, ui-monospace, monospace;
+}
+
+.cyber-intro-status {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  min-height: 26px;
+  margin-bottom: 14px;
+  transition: color 0.25s ease;
+}
+
+.cyber-intro-overlay.granted .cyber-intro-status {
+  color: #6ee7b7;
+  font-weight: 800;
+}
+
+.cyber-intro-bar {
+  width: min(360px, 86vw);
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  overflow: hidden;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
+}
+
+.cyber-intro-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #10b981);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.8);
+  transition: width 0.25s ease-out;
+}
+
+.cyber-intro-pct {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #7dd3fc;
+  font-family: Consolas, ui-monospace, monospace;
+  letter-spacing: 1px;
+}
+
+.cyber-intro-overlay.granted .cyber-intro-pct {
+  color: #6ee7b7;
+}
+
+.cyber-intro-skip {
+  position: fixed;
+  bottom: 22px;
+  inset-inline-end: 22px;
+  z-index: 3;
+  background: rgba(15, 23, 42, 0.65);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+}
+
+.cyber-intro-skip:hover {
+  border-color: #38bdf8;
+  color: #f8fafc;
+}
+
+@keyframes orbitSpin3D1 {
+  0%   { transform: rotateX(68deg) rotateY(14deg) rotateZ(0deg); }
+  100% { transform: rotateX(68deg) rotateY(14deg) rotateZ(360deg); }
+}
+
+@keyframes orbitSpin3D2 {
+  0%   { transform: rotateX(56deg) rotateY(-28deg) rotateZ(0deg); }
+  100% { transform: rotateX(56deg) rotateY(-28deg) rotateZ(360deg); }
+}
+
+@keyframes orbitFlatSpin {
+  from { transform: rotateZ(0deg); }
+  to   { transform: rotateZ(360deg); }
+}
+
+@keyframes shieldFloat3D {
+  0%, 100% { transform: translateY(0) rotateY(-8deg); }
+  50%      { transform: translateY(-7px) rotateY(8deg); }
+}
+
+@keyframes shieldScanBeam {
+  0%   { top: 8%; opacity: 0.2; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { top: 88%; opacity: 0.2; }
+}
+
+@keyframes introGlowPulse {
+  from { transform: scale(0.92); opacity: 0.7; }
+  to   { transform: scale(1.12); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cyber-orbit,
+  .cyber-shield-core,
+  .cyber-scan-line,
+  .cyber-hex-pulse {
+    animation: none;
+  }
+}

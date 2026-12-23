@@ -370,6 +370,7 @@ window.PortalAuth = (function () {
     document.getElementById('authPasswordInput').value = '';
     clearPendingVerification();
     setUser(authRes.user);
+    if (window.PortalSecurityIntro) window.PortalSecurityIntro.play(authRes.user);
   }
 
   async function handleResendOtp() {
@@ -481,6 +482,7 @@ window.PortalAuth = (function () {
         window.PortalApi.setTokens(verifyRes);
         clearPendingVerification();
         setUser(verifyRes.user);
+        if (window.PortalSecurityIntro) window.PortalSecurityIntro.play(verifyRes.user);
         return;
       }
 
