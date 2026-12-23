@@ -186,11 +186,6 @@ window.PortalSecurityIntro = (function () {
   }
 
   function play(user) {
-    // Respect user reduced-motion preference gracefully
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-
     clearTimers();
     var el = ensureDom();
     var isAr = Boolean(window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar');
@@ -232,7 +227,9 @@ window.PortalSecurityIntro = (function () {
     // Trigger reflow so CSS transition fades in cleanly
     void el.offsetWidth;
     el.classList.add('active');
-    startNeuralCanvas(canvas);
+    try {
+      startNeuralCanvas(canvas);
+    } catch (e) {}
 
     steps.forEach(function (step) {
       timers.push(setTimeout(function () {

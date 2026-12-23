@@ -129,7 +129,23 @@ window.PortalApi = (function () {
       headers['Authorization'] = 'Bearer ' + tokens.accessToken;
     }
 
-    var res = await fetch(BASE_URL + path, Object.assign({}, opts, { headers: headers }));
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timeoutId = controller ? setTimeout(function () { controller.abort(); }, opts.timeoutMs || 40000) : null;
+    var res;
+    try {
+      res = await fetch(BASE_URL + path, Object.assign({}, opts, {
+        headers: headers,
+        signal: controller ? controller.signal : undefined
+      }));
+    } catch (fetchErr) {
+      var isArErr = window.PortalThemeLang && window.PortalThemeLang.getLang() === 'ar';
+      if (fetchErr && fetchErr.name === 'AbortError') {
+        throw new Error(isArErr ? 'انتهت مهلة الاتصال بالخادم. حاول مرة أخرى خلال لحظات.' : 'Server request timed out. Please try again in a moment.');
+      }
+      throw new Error(isArErr ? 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.' : 'Unable to reach the server. Check your connection and try again.');
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
 
     if (res.status === 401 && !opts.skipAuth && !_retried && tokens && tokens.refreshToken) {
       var refreshed = await tryRefreshTokens();

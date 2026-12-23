@@ -7,7 +7,7 @@
 .cyber-intro-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 99999;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -313,13 +313,4 @@
 @keyframes introGlowPulse {
   from { transform: scale(0.92); opacity: 0.7; }
   to   { transform: scale(1.12); opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cyber-orbit,
-  .cyber-shield-core,
-  .cyber-scan-line,
-  .cyber-hex-pulse {
-    animation: none;
-  }
 }
