@@ -24,6 +24,19 @@ public sealed record TwoFactorChallengeClaims(
     Guid UserId,
     Guid OtpId);
 
+public sealed record PendingRegistrationData(
+    string FullName,
+    string Username,
+    string Email,
+    string PasswordHash,
+    string? Major,
+    string PreferredLang,
+    string OtpHash);
+
+public sealed record GeneratedPendingRegistrationToken(
+    string Token,
+    DateTimeOffset ExpiresAt);
+
 public interface ITokenService
 {
     GeneratedAccessToken GenerateAccessToken(
@@ -36,6 +49,8 @@ public interface ITokenService
     GeneratedRefreshToken GenerateRefreshToken();
     GeneratedTwoFactorChallenge GenerateTwoFactorChallengeToken(Guid userId, Guid otpId, int expiresMinutes);
     TwoFactorChallengeClaims? ValidateTwoFactorChallengeToken(string token);
+    GeneratedPendingRegistrationToken GeneratePendingRegistrationToken(PendingRegistrationData data, int expiresMinutes);
+    PendingRegistrationData? ValidatePendingRegistrationToken(string token);
     string HashSecret(string rawValue);
     bool FixedTimeEquals(string a, string b);
 }

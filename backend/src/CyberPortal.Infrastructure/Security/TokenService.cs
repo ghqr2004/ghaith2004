@@ -166,6 +166,110 @@ public sealed class TokenService(IOptions<JwtOptions> options) : ITokenService
         }
     }
 
+    public GeneratedPendingRegistrationToken GeneratePendingRegistrationToken(PendingRegistrationData data, int expiresMinutes)
+    {
+        if (string.IsNullOrWhiteSpace(_options.SigningKey) || _options.SigningKey.Length < 32)
+        {
+            throw new InvalidOperationException(
+                "Jwt:SigningKey must be configured with at least 32 characters.");
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now.AddMinutes(Math.Max(1, expiresMinutes));
+        var claims = new List<Claim>
+        {
+            new("typ", "pending_reg"),
+            new("fn", data.FullName),
+            new("un", data.Username),
+            new("em", data.Email),
+            new("ph", data.PasswordHash),
+            new("lg", data.PreferredLang == "ar" ? "ar" : "en"),
+            new("oh", data.OtpHash),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+        };
+        if (!string.IsNullOrWhiteSpace(data.Major))
+        {
+            claims.Add(new Claim("mj", data.Major));
+        }
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        // Dedicated audience ensures a pending registration token can never be used as an access token or 2FA token.
+        var jwt = new JwtSecurityToken(
+            issuer: _options.Issuer,
+            audience: $"{_options.Audience}.reg",
+            claims: claims,
+            notBefore: now.UtcDateTime,
+            expires: expiresAt.UtcDateTime,
+            signingCredentials: creds);
+
+        return new GeneratedPendingRegistrationToken(
+            Token: new JwtSecurityTokenHandler().WriteToken(jwt),
+            ExpiresAt: expiresAt);
+    }
+
+    public PendingRegistrationData? ValidatePendingRegistrationToken(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token) ||
+            string.IsNullOrWhiteSpace(_options.SigningKey) ||
+            _options.SigningKey.Length < 32)
+        {
+            return null;
+        }
+
+        try
+        {
+            var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+            var parameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = _options.Issuer,
+                ValidateAudience = true,
+                ValidAudience = $"{_options.Audience}.reg",
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey)),
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(15)
+            };
+
+            var principal = handler.ValidateToken(token, parameters, out var validatedToken);
+            if (validatedToken is not JwtSecurityToken jwtToken ||
+                !string.Equals(jwtToken.Header.Alg, SecurityAlgorithms.HmacSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            if (!string.Equals(principal.FindFirst("typ")?.Value, "pending_reg", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var fullName = principal.FindFirst("fn")?.Value;
+            var username = principal.FindFirst("un")?.Value;
+            var email = principal.FindFirst("em")?.Value;
+            var pwdHash = principal.FindFirst("ph")?.Value;
+            var major = principal.FindFirst("mj")?.Value;
+            var lang = principal.FindFirst("lg")?.Value == "ar" ? "ar" : "en";
+            var otpHash = principal.FindFirst("oh")?.Value;
+
+            if (string.IsNullOrWhiteSpace(fullName) ||
+                string.IsNullOrWhiteSpace(username) ||
+                string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(pwdHash) ||
+                string.IsNullOrWhiteSpace(otpHash))
+            {
+                return null;
+            }
+
+            return new PendingRegistrationData(fullName, username, email, pwdHash, major, lang, otpHash);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public string HashSecret(string rawValue)
     {
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawValue));

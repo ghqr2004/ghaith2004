@@ -47,6 +47,9 @@ public sealed class VerifyOtpRequestValidator : AbstractValidator<VerifyOtpReque
         RuleFor(x => x.OtpCode)
             .NotEmpty()
             .Matches(@"^\d{6}$").WithMessage("OTP code must be exactly 6 digits.");
+        RuleFor(x => x.RegistrationToken)
+            .MaximumLength(4096)
+            .When(x => !string.IsNullOrEmpty(x.RegistrationToken));
     }
 }
 
@@ -55,6 +58,9 @@ public sealed class ResendOtpRequestValidator : AbstractValidator<ResendOtpReque
     public ResendOtpRequestValidator()
     {
         RuleFor(x => x.Identifier).NotEmpty().MaximumLength(255);
+        RuleFor(x => x.RegistrationToken)
+            .MaximumLength(4096)
+            .When(x => !string.IsNullOrEmpty(x.RegistrationToken));
     }
 }
 

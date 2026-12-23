@@ -55,57 +55,115 @@ public sealed class AuthService(
                 "يوجد حساب مسجل مسبقاً بهذا البريد الإلكتروني أو @username.");
         }
 
-        var studentRole = await db.Roles.FirstOrDefaultAsync(r => r.Name == RoleNames.Student, ct)
-            ?? throw new InvalidOperationException("Default Student role is missing. Run database seed first.");
-
-        var user = new User
+        // Verify Student role exists before sending email, WITHOUT inserting the user yet.
+        var roleExists = await db.Roles.AnyAsync(r => r.Name == RoleNames.Student, ct);
+        if (!roleExists)
         {
-            FullName = request.FullName.Trim(),
-            Username = username,
-            Email = email,
-            PasswordHash = passwordHasher.Hash(request.Password),
-            Major = string.IsNullOrWhiteSpace(request.Major) ? null : request.Major.Trim(),
-            PreferredLang = request.PreferredLang == "ar" ? "ar" : "en",
-            IsEmailVerified = false,
-            IsActive = true
-        };
+            throw new InvalidOperationException("Default Student role is missing. Run database seed first.");
+        }
 
-        user.UserRoles.Add(new UserRole { RoleId = studentRole.Id });
-        db.Users.Add(user);
-
-        var (_, rawOtp) = CreateOtpEntity(user.Id, OtpPurpose.VerifyEmail);
-        await db.SaveChangesAsync(ct);
+        var fullName = request.FullName.Trim();
+        var major = string.IsNullOrWhiteSpace(request.Major) ? null : request.Major.Trim();
+        var lang = request.PreferredLang == "ar" ? "ar" : "en";
+        var rawOtp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
 
         var emailSent = await emailSender.SendOtpEmailAsync(
-            user.Email, user.FullName, rawOtp, "verify_email", user.PreferredLang, ct);
+            email, fullName, rawOtp, "verify_email", lang, ct);
 
         if (!emailSent && !_auth.DemoOtpEnabled)
         {
-            // Avoid leaving an unverified account stranded when email delivery fails.
-            db.Users.Remove(user);
-            await db.SaveChangesAsync(ct);
             throw new BadRequestException(
                 "Could not send verification email right now. Please check your email address or try again later.",
                 "تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني حالياً. يرجى التأكد من صحة البريد أو المحاولة لاحقاً.");
         }
 
-        await auditLogger.LogAsync(
-            "AUTH_REGISTER", "User", user.Id.ToString(),
-            actorUserId: user.Id,
-            metadata: new { username = user.Username, emailSent },
-            cancellationToken: ct);
+        var pendingData = new PendingRegistrationData(
+            FullName: fullName,
+            Username: username,
+            Email: email,
+            PasswordHash: passwordHasher.Hash(request.Password),
+            Major: major,
+            PreferredLang: lang,
+            OtpHash: tokenService.HashSecret(rawOtp));
 
+        var pendingToken = tokenService.GeneratePendingRegistrationToken(pendingData, _auth.OtpExpiryMinutes);
+
+        // User is NOT saved in the database until they verify the 6-digit email code!
         return new RegisterResponse(
-            UserId: user.Id,
-            Username: user.Username,
-            Email: user.Email,
+            UserId: null,
+            Username: username,
+            Email: email,
             RequiresEmailVerification: true,
             DemoOtpCode: !emailSent && _auth.DemoOtpEnabled ? rawOtp : null,
-            EmailSent: emailSent);
+            EmailSent: emailSent,
+            RegistrationToken: pendingToken.Token,
+            ExpiresAt: pendingToken.ExpiresAt);
     }
 
     public async Task<AuthResponse> VerifyOtpAsync(VerifyOtpRequest request, CancellationToken ct = default)
     {
+        // Primary flow: create the account in PostgreSQL ONLY after the email OTP is verified.
+        if (!string.IsNullOrWhiteSpace(request.RegistrationToken))
+        {
+            var pending = tokenService.ValidatePendingRegistrationToken(request.RegistrationToken)
+                ?? throw new BadRequestException(
+                    "Verification session expired or invalid. Please register again.",
+                    "انتهت صلاحية جلسة التحقق أو أنها غير صالحة. يرجى إعادة إدخال بيانات التسجيل.");
+
+            var providedPendingHash = tokenService.HashSecret(request.OtpCode.Trim());
+            if (!tokenService.FixedTimeEquals(providedPendingHash, pending.OtpHash))
+            {
+                throw new BadRequestException(
+                    "Invalid confirmation code.",
+                    "رمز التأكيد غير صحيح.");
+            }
+
+            var alreadyExists = await db.Users.AnyAsync(
+                u => u.Username == pending.Username || u.Email == pending.Email, ct);
+            if (alreadyExists)
+            {
+                throw new ConflictAppException(
+                    "An account with this email or @username already exists.",
+                    "يوجد حساب مسجل مسبقاً بهذا البريد الإلكتروني أو @username.");
+            }
+
+            var studentRole = await db.Roles.FirstOrDefaultAsync(r => r.Name == RoleNames.Student, ct)
+                ?? throw new InvalidOperationException("Default Student role is missing. Run database seed first.");
+
+            var now = DateTimeOffset.UtcNow;
+            var newUser = new User
+            {
+                FullName = pending.FullName,
+                Username = pending.Username,
+                Email = pending.Email,
+                PasswordHash = pending.PasswordHash,
+                Major = pending.Major,
+                PreferredLang = pending.PreferredLang,
+                IsEmailVerified = true,
+                IsActive = true,
+                LastLoginAt = now
+            };
+            newUser.UserRoles.Add(new UserRole { RoleId = studentRole.Id });
+            db.Users.Add(newUser);
+            await db.SaveChangesAsync(ct);
+
+            await auditLogger.LogAsync(
+                "AUTH_REGISTER_VERIFIED", "User", newUser.Id.ToString(),
+                actorUserId: newUser.Id,
+                metadata: new { username = newUser.Username },
+                cancellationToken: ct);
+
+            var hydratedUser = await db.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                        .ThenInclude(r => r.RolePermissions)
+                            .ThenInclude(rp => rp.Permission)
+                .FirstAsync(u => u.Id == newUser.Id, ct);
+
+            return await IssueTokenPairAsync(hydratedUser, ct);
+        }
+
+        // Legacy fallback for any previously created unverified user already stored in DB.
         var user = await FindUserWithRolesAsync(request.Identifier, ct)
             ?? throw new NotFoundAppException(
                 "Account not found.",
@@ -165,6 +223,35 @@ public sealed class AuthService(
             throw new BadRequestException(
                 "Email verification service is not configured yet on the server.",
                 "خدمة إرسال رمز التحقق عبر البريد الإلكتروني غير مُعدّة على الخادم بعد.");
+        }
+
+        // Primary stateless flow: reissue a fresh OTP + signed pending registration token without touching DB.
+        if (!string.IsNullOrWhiteSpace(request.RegistrationToken))
+        {
+            var pending = tokenService.ValidatePendingRegistrationToken(request.RegistrationToken)
+                ?? throw new BadRequestException(
+                    "Verification session expired or invalid. Please register again.",
+                    "انتهت صلاحية جلسة التحقق أو أنها غير صالحة. يرجى إعادة إدخال بيانات التسجيل.");
+
+            var nextOtp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            var sent = await emailSender.SendOtpEmailAsync(
+                pending.Email, pending.FullName, nextOtp, "verify_email", pending.PreferredLang, ct);
+
+            if (!sent && !_auth.DemoOtpEnabled)
+            {
+                throw new BadRequestException(
+                    "Could not send verification email right now. Please try again later.",
+                    "تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني حالياً. يرجى المحاولة لاحقاً.");
+            }
+
+            var updatedPending = pending with { OtpHash = tokenService.HashSecret(nextOtp) };
+            var nextToken = tokenService.GeneratePendingRegistrationToken(updatedPending, _auth.OtpExpiryMinutes);
+
+            return new ResendOtpResult(
+                DemoOtpCode: !sent && _auth.DemoOtpEnabled ? nextOtp : null,
+                EmailSent: sent,
+                RegistrationToken: nextToken.Token,
+                ExpiresAt: nextToken.ExpiresAt);
         }
 
         var user = await FindUserWithRolesAsync(request.Identifier, ct);

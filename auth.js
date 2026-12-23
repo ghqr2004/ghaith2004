@@ -9,6 +9,7 @@ window.PortalAuth = (function () {
   var mode = 'login'; // 'login' | 'register' | 'owner'
   var pendingStage = null; // null | 'register' | 'login2fa'
   var pendingIdentifier = null;
+  var pendingRegistrationToken = null;
   var pendingChallengeToken = null;
   var pendingMaskedEmail = null;
   var pendingEmailSent = false;
@@ -223,6 +224,7 @@ window.PortalAuth = (function () {
     stopTimers();
     pendingStage = null;
     pendingIdentifier = null;
+    pendingRegistrationToken = null;
     pendingChallengeToken = null;
     pendingMaskedEmail = null;
     pendingEmailSent = false;
@@ -287,6 +289,7 @@ window.PortalAuth = (function () {
   function openVerificationStep(opts) {
     pendingStage = opts.stage;
     pendingIdentifier = opts.identifier || null;
+    pendingRegistrationToken = opts.registrationToken || null;
     pendingChallengeToken = opts.challengeToken || null;
     pendingMaskedEmail = opts.maskedEmail || null;
     pendingEmailSent = Boolean(opts.emailSent);
@@ -402,19 +405,23 @@ window.PortalAuth = (function () {
 
       if (pendingStage === 'register') {
         var regResend = await window.PortalApi.post('/auth/resend-otp', {
-          identifier: pendingIdentifier
+          identifier: pendingIdentifier,
+          registrationToken: pendingRegistrationToken
         }, { skipAuth: true });
 
         pendingEmailSent = Boolean(regResend.emailSent);
         pendingDemoCode = regResend.demoOtpCode || null;
-        pendingExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+        if (regResend.registrationToken) {
+          pendingRegistrationToken = regResend.registrationToken;
+        }
+        pendingExpiresAt = regResend.expiresAt || new Date(Date.now() + 10 * 60 * 1000).toISOString();
         updateVerificationBoxUI();
         startExpiryTimer();
         startResendCooldown(30);
 
         showSuccess(regResend.emailSent
-          ? (isAr ? 'تم إرسال رمز تأكيد جديد إلى بريدك الإلكتروني.' : 'A new confirmation code was sent to your email.')
-          : (isAr ? 'تم توليد رمز تأكيد جديد أدناه.' : 'A new confirmation code has been generated below.'));
+          ? (isAr ? 'تم إرسال رمز تأكيد جديد إلى بريدك الإلكتروني (تحقق من Inbox أو Spam).' : 'A new confirmation code was sent to your email (check Inbox or Spam).')
+          : (isAr ? 'تم توليد رمز تأكيد جديد.' : 'A new confirmation code has been generated.'));
       }
     } catch (err) {
       startResendCooldown(5);
@@ -467,7 +474,8 @@ window.PortalAuth = (function () {
 
         var verifyRes = await window.PortalApi.post('/auth/verify-otp', {
           identifier: pendingIdentifier,
-          otpCode: otpVal
+          otpCode: otpVal,
+          registrationToken: pendingRegistrationToken
         }, { skipAuth: true });
 
         window.PortalApi.setTokens(verifyRes);
@@ -531,15 +539,16 @@ window.PortalAuth = (function () {
         openVerificationStep({
           stage: 'register',
           identifier: regRes.email,
+          registrationToken: regRes.registrationToken || null,
           maskedEmail: regRes.email,
           emailSent: Boolean(regRes.emailSent),
           demoOtpCode: regRes.demoOtpCode || null,
-          expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+          expiresAt: regRes.expiresAt || new Date(Date.now() + 10 * 60 * 1000).toISOString()
         });
 
         showSuccess(regRes.emailSent
-          ? (isAr ? 'تم إنشاء الحساب! تم إرسال رمز التأكيد إلى بريدك الإلكتروني (تحقق من البريد الوارد أو Spam).' : 'Account created! A verification code was sent to your email (check Inbox or Spam).')
-          : (isAr ? 'تم إنشاء الحساب! أدخل رمز التأكيد المكوّن من 6 أرقام لتفعيل حسابك.' : 'Account created! Enter the 6-digit verification code to activate your account.'));
+          ? (isAr ? 'تم إرسال رمز التأكيد إلى بريدك الإلكتروني (تحقق من Inbox أو Spam). لن يُسجَّل حسابك أو بياناتك إلا بعد إدخال الرمز الصحيح.' : 'A verification code was sent to your email (check Inbox or Spam). Your account will NOT be registered until you enter the correct code.')
+          : (isAr ? 'أدخل رمز التأكيد المكوّن من 6 أرقام لتفعيل وتسجيل حسابك.' : 'Enter the 6-digit verification code to confirm and register your account.'));
       }
     } catch (err) {
       showError(err.message || (isAr ? 'حدث خطأ أثناء المصادقة.' : 'Authentication failed.'));

@@ -9,23 +9,29 @@ public sealed record RegisterRequest(
     string PreferredLang = "en");
 
 public sealed record RegisterResponse(
-    Guid UserId,
+    Guid? UserId,
     string Username,
     string Email,
     bool RequiresEmailVerification,
     string? DemoOtpCode = null,
-    bool EmailSent = false);
+    bool EmailSent = false,
+    string? RegistrationToken = null,
+    DateTimeOffset? ExpiresAt = null);
 
 public sealed record ResendOtpResult(
     string? DemoOtpCode = null,
-    bool EmailSent = false);
+    bool EmailSent = false,
+    string? RegistrationToken = null,
+    DateTimeOffset? ExpiresAt = null);
 
 public sealed record VerifyOtpRequest(
     string Identifier, // Email or @username
-    string OtpCode);
+    string OtpCode,
+    string? RegistrationToken = null);
 
 public sealed record ResendOtpRequest(
-    string Identifier);
+    string Identifier,
+    string? RegistrationToken = null);
 
 public sealed record LoginRequest(
     string Identifier, // Email or @username

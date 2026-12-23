@@ -21,8 +21,8 @@ public sealed class AuthController(
         await ValidateAsync(request, ct);
         var result = await authService.RegisterAsync(request, ct);
         return StatusCode(
-            StatusCodes.Status201Created,
-            ApiResponse<RegisterResponse>.Ok(result, "Account created. Please verify with the 6-digit OTP code."));
+            StatusCodes.Status200OK,
+            ApiResponse<RegisterResponse>.Ok(result, "Verification code sent. Your account will be created only after email confirmation."));
     }
 
     /// <summary>Verifies an account with its 6-digit OTP code and returns JWT + Refresh Token.</summary>
@@ -37,7 +37,7 @@ public sealed class AuthController(
         return Ok(ApiResponse<AuthResponse>.Ok(result, "Account verified and signed in."));
     }
 
-    /// <summary>Re-issues a fresh 6-digit verification OTP code (enumeration-safe).</summary>
+    /// <summary>Re-issues a fresh 6-digit verification OTP code (supports pending registration tokens).</summary>
     [HttpPost("resend-otp")]
     [AllowAnonymous]
     [EnableRateLimiting("auth-strict")]
@@ -47,7 +47,13 @@ public sealed class AuthController(
         await ValidateAsync(request, ct);
         var result = await authService.ResendOtpAsync(request, ct);
         return Ok(ApiResponse<object>.Ok(
-            new { demoOtpCode = result.DemoOtpCode, emailSent = result.EmailSent },
+            new
+            {
+                demoOtpCode = result.DemoOtpCode,
+                emailSent = result.EmailSent,
+                registrationToken = result.RegistrationToken,
+                expiresAt = result.ExpiresAt
+            },
             "If the account exists and is unverified, a new verification code has been generated."));
     }
 
