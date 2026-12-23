@@ -81,3 +81,10 @@ public sealed record AuthResponse(
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt,
     CurrentUserDto User);
+
+public sealed record ActiveSessionDto(
+    Guid Id,
+    string DeviceSummary,
+    string? MaskedIp,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset ExpiresAt);

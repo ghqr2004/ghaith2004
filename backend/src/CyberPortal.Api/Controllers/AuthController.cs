@@ -151,4 +151,26 @@ public sealed class AuthController(
         await authService.ChangePasswordAsync(userId, request, ct);
         return Ok(ApiResponse<object>.Ok(new { changed = true }, "Password updated. Please sign in again on other devices."));
     }
+
+    /// <summary>Lists the authenticated user's real active sessions/devices stored in refresh_tokens.</summary>
+    [HttpGet("sessions")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ActiveSessionDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetActiveSessions(CancellationToken ct)
+    {
+        var userId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        var sessions = await authService.GetActiveSessionsAsync(userId, ct);
+        return Ok(ApiResponse<IReadOnlyList<ActiveSessionDto>>.Ok(sessions));
+    }
+
+    /// <summary>Revokes one specific active session belonging to the authenticated user.</summary>
+    [HttpDelete("sessions/{sessionId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RevokeSession(Guid sessionId, CancellationToken ct)
+    {
+        var userId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        await authService.RevokeSessionAsync(userId, sessionId, ct);
+        return Ok(ApiResponse<object>.Ok(new { revoked = true, sessionId }, "Session revoked."));
+    }
 }

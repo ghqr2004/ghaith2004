@@ -13,4 +13,6 @@ public interface IAuthService
     Task LogoutAllAsync(Guid userId, CancellationToken ct = default);
     Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct = default);
     Task<CurrentUserDto> GetCurrentUserAsync(Guid userId, CancellationToken ct = default);
+    Task<IReadOnlyList<ActiveSessionDto>> GetActiveSessionsAsync(Guid userId, CancellationToken ct = default);
+    Task RevokeSessionAsync(Guid userId, Guid sessionId, CancellationToken ct = default);
 }
