@@ -16,7 +16,7 @@ public sealed class AuthOptions
     public const string SectionName = "Auth";
 
     public bool DemoOtpEnabled { get; set; } = false;
-    public bool LoginTwoFactorEnabled { get; set; } = true;
+    public bool LoginTwoFactorEnabled { get; set; } = false;
     public int OtpExpiryMinutes { get; set; } = 10;
     public int MaxOtpAttempts { get; set; } = 5;
     public int MaxFailedLogins { get; set; } = 5;

@@ -18,7 +18,7 @@ services:
       - key: Auth__DemoOtpEnabled
         value: "false"
       - key: Auth__LoginTwoFactorEnabled
-        value: "true"
+        value: "false"
       # Required for real Gmail / Email OTP delivery (set in Render Dashboard -> Environment):
       # Option A (Best on Render Free Tier — HTTPS port 443, sends to ANY Gmail with no custom domain!):
       #   Email__BrevoApiKey=<xkeysib-...>

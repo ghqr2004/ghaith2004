@@ -425,7 +425,7 @@ public sealed class AiAssistantService(
         3. Phishing Tutorials & FAQ Hub (searchable, filterable bilingual guides).
         4. Quick 5-Question Self-Assessment Quiz (server-side graded; answers hidden before submit).
         5. Direct Chat (@username) — open instantly between logged-in students; contacting the Site Owner (@owner) requires a Contact Request and Owner approval.
-        6. Real Email OTP & 2FA Login — new accounts are NOT saved in the database until the 6-digit email verification code is confirmed; signing in also requires a 6-digit 2FA verification code sent to email; the Site Owner can permanently delete unwanted user accounts from the Owner Dashboard.
+        6. Real Email OTP Verification — new accounts are NOT saved in the database until the 6-digit email verification code is confirmed (sent once via email); once verified, subsequent logins sign in directly without requesting another email code. The Site Owner can permanently delete unwanted user accounts from the Owner Dashboard.
         7. Cyber AI Assistant (you!).
 
         Conversation Style Rules (CRITICAL):
@@ -453,8 +453,8 @@ public sealed class AiAssistantService(
 
         new("two_factor", "hub",
             ["2fa", "mfa", "otp", "two factor", "مصادقه ثنائيه", "تحقق بخطوتين", "رمز التحقق", "رمز التاكيد", "تفعيل الحساب", "ما وصل الرمز", "الايميل"],
-            "**المصادقة الثنائية (2FA)** تضيف طبقة حماية ثانية فوق كلمة المرور عبر رمز من **6 أرقام** يُرسل إلى بريدك الإلكتروني (أو تطبيق مثل Google Authenticator).\n\n• في هذا الموقع: عند **إنشاء حساب** لا تُحفظ بياناتك في قاعدة البيانات إلا بعد إدخال الرمز المرسل لبريدك.\n• وعند **تسجيل الدخول** يُطلب أيضاً رمز تحقق (2FA) من بريدك.\n• لو ما وصلك الرمز: افحص مجلد **Spam / الرسائل غير المرغوب فيها**، ثم اضغط **إعادة إرسال الرمز**.",
-            "**Two-Factor Authentication (2FA)** adds a second security layer via a 6-digit verification code.\n\n• On this portal: new accounts are **not** saved until you confirm the 6-digit email code.\n• Every sign-in also asks for a fresh 2FA code.\n• Didn't receive it? Check **Spam/Junk** and click **Resend Code**."),
+            "**المصادقة الثنائية (2FA)** تضيف طبقة حماية ثانية فوق كلمة المرور عبر رمز من **6 أرقام** يُرسل إلى بريدك الإلكتروني (أو تطبيق مثل Google Authenticator).\n\n• في هذا الموقع: عند **إنشاء حساب جديد** يُرسل رمز من 6 أرقام إلى بريدك الإلكتروني، ولا تُحفظ بياناتك في قاعدة البيانات إلا بعد تأكيد الرمز.\n• بعد تفعيل الحساب، **تسجيل الدخول يكون مباشراً** بدون طلب رمز مرة ثانية.\n• لو ما وصلك الرمز عند التسجيل: افحص مجلد **Spam / الرسائل غير المرغوب فيها** ثم اضغط **إعادة إرسال الرمز**.",
+            "**Two-Factor Authentication (2FA)** adds a second security layer via a 6-digit verification code.\n\n• On this portal: when **creating a new account**, a 6-digit code is emailed to you and your account is only saved once confirmed.\n• After your email is verified, **subsequent logins are direct** with no extra email code required.\n• Didn't receive the signup code? Check **Spam/Junk** and click **Resend Code**."),
 
         new("phishing", "scams",
             ["phish", "phishing", "scam", "fake link", "تصيد", "احتيال", "رابط مزيف", "رابط مشبوه", "منحه مزيفه", "نصب", "رساله مشبوهه"],
