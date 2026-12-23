@@ -79,6 +79,17 @@ public sealed class AdminController(
         return Ok(ApiResponse<AdminUserDto>.Ok(updated, "User roles updated."));
     }
 
+    /// <summary>Permanently deletes a user account and its associated data (audited; cannot delete self or SuperAdmin).</summary>
+    [HttpDelete("users/{userId:guid}")]
+    [HasPermission(PermissionCodes.UsersManage)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteUser(Guid userId, CancellationToken ct)
+    {
+        var actorId = currentUser.UserId ?? throw new UnauthorizedAppException();
+        await adminService.DeleteUserAsync(userId, actorId, ct);
+        return Ok(ApiResponse<object>.Ok(new { deleted = true, userId }, "User deleted permanently."));
+    }
+
     /// <summary>Lists all site conversations for owner oversight (logged in audit_logs).</summary>
     [HttpGet("conversations")]
     [HasPermission(PermissionCodes.ConversationsMonitor)]

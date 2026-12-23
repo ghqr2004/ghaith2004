@@ -227,6 +227,79 @@ public sealed class AdminService(
         return MapAdminUser(user);
     }
 
+    public async Task DeleteUserAsync(
+        Guid targetUserId,
+        Guid actorUserId,
+        CancellationToken ct = default)
+    {
+        if (targetUserId == actorUserId)
+        {
+            throw new BadRequestException(
+                "You cannot delete your own account.",
+                "لا يمكنك حذف حسابك الشخصي.");
+        }
+
+        var user = await db.Users
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.Id == targetUserId, ct)
+            ?? throw new NotFoundAppException("User not found.", "المستخدم غير موجود.");
+
+        if (user.UserRoles.Any(ur => string.Equals(ur.Role.Name, RoleNames.SuperAdmin, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ForbiddenAppException(
+                "SuperAdmin accounts cannot be deleted directly.",
+                "لا يمكن حذف حساب مالك الموقع (SuperAdmin) مباشرة.");
+        }
+
+        var deletedUsername = user.Username;
+        var deletedEmail = user.Email;
+        var deletedFullName = user.FullName;
+
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            // Direct chats are 1-on-1; remove conversations involving this user and any messages they authored
+            // (messages.sender_id uses ON DELETE RESTRICT in PostgreSQL).
+            var convIds = await db.ConversationParticipants
+                .Where(p => p.UserId == targetUserId)
+                .Select(p => p.ConversationId)
+                .Distinct()
+                .ToListAsync(ct);
+
+            var authoredMessages = await db.Messages
+                .Where(m => m.SenderId == targetUserId)
+                .ToListAsync(ct);
+            if (authoredMessages.Count > 0)
+            {
+                db.Messages.RemoveRange(authoredMessages);
+                await db.SaveChangesAsync(ct);
+            }
+
+            if (convIds.Count > 0)
+            {
+                var convs = await db.Conversations
+                    .Where(c => convIds.Contains(c.Id))
+                    .ToListAsync(ct);
+                if (convs.Count > 0)
+                {
+                    db.Conversations.RemoveRange(convs);
+                    await db.SaveChangesAsync(ct);
+                }
+            }
+
+            db.Users.Remove(user);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        });
+
+        await auditLogger.LogAsync(
+            "ADMIN_USER_DELETED", "User", targetUserId.ToString(), actorUserId,
+            new { deletedUsername, deletedEmail, deletedFullName }, ct);
+    }
+
     public async Task<IReadOnlyList<AdminConversationDto>> GetAllConversationsAsync(Guid actorUserId, CancellationToken ct = default)
     {
         var conversations = await db.Conversations

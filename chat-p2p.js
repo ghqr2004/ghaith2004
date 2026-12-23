@@ -345,19 +345,59 @@ window.PortalChatP2P = (function () {
     try {
       var usersPage = await window.PortalApi.get('/admin/users?page=1&pageSize=50');
       var users = (usersPage && usersPage.items) || [];
+      var mySession = window.PortalAuth ? window.PortalAuth.getSession() : null;
       if (tbody) {
         tbody.innerHTML = users.length
           ? users.map(function (u) {
+              var isSuper = Array.isArray(u.roles) && u.roles.indexOf('SuperAdmin') !== -1;
+              var isSelf = Boolean(mySession && mySession.id === u.id);
+              var actionHtml = (isSuper || isSelf)
+                ? '<span class="entropy-badge" style="font-size:0.74rem;">' + (isAr ? '👑 المالك' : '👑 Owner') + '</span>'
+                : '<button type="button" class="btn-reset" style="padding:5px 10px;font-size:0.78rem;color:var(--danger-color);border-color:rgba(248,113,113,0.4);" ' +
+                  'data-delete-user="' + esc(u.id) + '" ' +
+                  'data-delete-username="' + esc(u.username) + '" ' +
+                  'data-delete-email="' + esc(u.email) + '">' +
+                  (isAr ? '🗑️ حذف' : '🗑️ Delete') + '</button>';
+
               return '<tr><td><strong>' + esc(u.username) + '</strong></td>' +
                 '<td>' + esc(u.fullName) + '</td>' +
                 '<td>' + esc(u.email) + '</td>' +
-                '<td>' + esc(new Date(u.createdAt).toLocaleString()) + '</td></tr>';
+                '<td>' + esc(new Date(u.createdAt).toLocaleString()) + '</td>' +
+                '<td style="text-align:center;">' + actionHtml + '</td></tr>';
             }).join('')
-          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">' +
+          : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">' +
             (isAr ? 'لا توجد حسابات مسجلة بعد.' : 'No registered accounts yet.') + '</td></tr>';
+
+        tbody.querySelectorAll('[data-delete-user]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var uid = btn.getAttribute('data-delete-user');
+            var uname = btn.getAttribute('data-delete-username') || '';
+            var uemail = btn.getAttribute('data-delete-email') || '';
+            var confirmMsg = isAr
+              ? ('هل أنت متأكد من حذف الحساب ' + uname + ' (' + uemail + ') نهائياً؟\nسيتم حذف بياناته ومحادثاته وتقدمه بالكامل ولا يمكن التراجع.')
+              : ('Are you sure you want to permanently delete ' + uname + ' (' + uemail + ')?\nAll their data, progress, and chats will be permanently removed.');
+            if (!window.confirm(confirmMsg)) return;
+
+            btn.disabled = true;
+            btn.textContent = isAr ? '⏳...' : '⏳...';
+            try {
+              await window.PortalApi.del('/admin/users/' + uid);
+              // Clear selected conversation if it belonged to the deleted user
+              if (ownerSelectedTitle && ownerSelectedTitle.indexOf(uname) !== -1) {
+                ownerSelectedConvId = null;
+                ownerSelectedTitle = '';
+              }
+              await renderOwnerDashboard();
+            } catch (err) {
+              btn.disabled = false;
+              btn.textContent = isAr ? '🗑️ حذف' : '🗑️ Delete';
+              alert(err.message || (isAr ? 'تعذّر حذف المستخدم.' : 'Failed to delete user.'));
+            }
+          });
+        });
       }
     } catch (err) {
-      if (tbody) tbody.innerHTML = '<tr><td colspan="4">' + esc(err.message) + '</td></tr>';
+      if (tbody) tbody.innerHTML = '<tr><td colspan="5">' + esc(err.message) + '</td></tr>';
     }
 
     try {

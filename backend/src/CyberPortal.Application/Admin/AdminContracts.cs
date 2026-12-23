@@ -84,6 +84,7 @@ public interface IAdminService
     Task<IReadOnlyList<RoleDto>> GetRolesAsync(CancellationToken ct = default);
     Task<AdminUserDto> UpdateUserStatusAsync(Guid targetUserId, bool isActive, Guid actorUserId, CancellationToken ct = default);
     Task<AdminUserDto> UpdateUserRolesAsync(Guid targetUserId, IReadOnlyList<string> roleNames, Guid actorUserId, CancellationToken ct = default);
+    Task DeleteUserAsync(Guid targetUserId, Guid actorUserId, CancellationToken ct = default);
     Task<IReadOnlyList<AdminConversationDto>> GetAllConversationsAsync(Guid actorUserId, CancellationToken ct = default);
     Task<IReadOnlyList<MessageDto>> GetConversationMessagesAsync(Guid conversationId, Guid actorUserId, CancellationToken ct = default);
     Task<MessageDto> ReplyAsAdminAsync(Guid conversationId, string body, Guid actorUserId, CancellationToken ct = default);
