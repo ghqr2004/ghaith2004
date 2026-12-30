@@ -321,8 +321,8 @@ window.PortalScamsHub = (function () {
         '<table class="db-users-table ph-table">' +
           '<thead><tr>' +
             '<th>' + (ar ? 'العنصر الذي تفحصه' : 'What to Check') + '</th>' +
-            '<th style="color:#fca5a5;">' + (ar ? 'علامة تصيد 🚨' : 'Phishing Sign 🚨') + '</th>' +
-            '<th style="color:#6ee7b7;">' + (ar ? 'علامة حقيقية ✅' : 'Legitimate Sign ✅') + '</th>' +
+            '<th class="ph-th-fake">' + (ar ? 'علامة تصيد 🚨' : 'Phishing Sign 🚨') + '</th>' +
+            '<th class="ph-th-real">' + (ar ? 'علامة حقيقية ✅' : 'Legitimate Sign ✅') + '</th>' +
           '</tr></thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
@@ -379,7 +379,7 @@ window.PortalScamsHub = (function () {
       return '<article class="scam-card ph-example-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
           '<span class="scam-card-tag">' + esc(ar ? item.tagAr : item.tagEn) + '</span>' +
-          '<span class="entropy-badge" style="font-size:0.7rem;color:#fca5a5;border-color:rgba(248,113,113,0.4);">' + esc(sevLabel) + '</span>' +
+          '<span class="entropy-badge badge-danger">' + esc(sevLabel) + '</span>' +
         '</div>' +
         '<h3>' + esc(ar ? item.titleAr : item.titleEn) + '</h3>' +
         '<div class="ph-sample-box">' +

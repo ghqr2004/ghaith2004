@@ -1,14 +1,15 @@
-/* =========================================================
-   Authentication & Owner Access Modal
-   ========================================================= */
+/* ============================================================================
+   Authentication Modal, 2FA / Email Verification Box & Alerts
+   - Fully theme-aware for BOTH Dark and Light modes
+   ============================================================================ */
 
 .auth-overlay {
   position: fixed;
   inset: 0;
   z-index: 900;
   background: var(--overlay-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25,24 +26,32 @@
   max-width: 470px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 20px;
-  padding: 28px;
+  border-radius: 22px;
+  padding: 30px 28px;
   box-shadow: var(--shadow-lg);
 }
 
 .auth-header {
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .auth-icon {
-  font-size: 2.3rem;
-  display: block;
-  margin-bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--icon-chip-bg);
+  border: 1px solid var(--icon-chip-border);
+  font-size: 1.9rem;
+  margin-bottom: 12px;
 }
 
 .auth-header h2 {
-  font-size: 1.3rem;
+  font-size: 1.28rem;
+  font-weight: 800;
   color: var(--heading-color);
   margin-bottom: 6px;
 }
@@ -50,13 +59,14 @@
 .auth-header p {
   font-size: 0.86rem;
   color: var(--text-muted);
+  line-height: 1.55;
 }
 
 .auth-tabs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
-  background: var(--bg-input);
+  background: var(--bg-surface-elevated);
   padding: 5px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
@@ -67,18 +77,23 @@
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-family: inherit;
+  font-size: 0.82rem;
   font-weight: 700;
-  padding: 9px 6px;
-  border-radius: 8px;
+  padding: 9px 8px;
+  border-radius: 9px;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.auth-tab-btn:hover {
+  color: var(--heading-color);
 }
 
 .auth-tab-btn.active {
   background: var(--primary-color);
   color: var(--text-on-primary);
-  box-shadow: 0 0 12px var(--primary-glow);
+  box-shadow: 0 3px 12px var(--primary-glow);
 }
 
 .auth-form-group {
@@ -88,7 +103,7 @@
 .auth-form-group label {
   display: block;
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--heading-color);
   margin-bottom: 6px;
 }
@@ -98,8 +113,9 @@
   background: var(--bg-input);
   color: var(--heading-color);
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 11px;
   padding: 11px 14px;
+  font-family: inherit;
   font-size: 0.94rem;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -122,38 +138,39 @@
 .auth-success-msg {
   display: none;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 11px;
   font-size: 0.85rem;
   font-weight: 600;
   margin-bottom: 14px;
+  line-height: 1.5;
 }
 
 .auth-error-msg.show {
   display: block;
-  background: rgba(248, 113, 113, 0.14);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  color: #fca5a5;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
 }
 
 .auth-success-msg.show {
   display: block;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  color: #6ee7b7;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
 }
 
 .verification-box {
   background: var(--bg-surface-elevated);
-  border: 1px dashed var(--primary-color);
-  border-radius: 12px;
+  border: 1.5px dashed var(--primary-color);
+  border-radius: 14px;
   padding: 16px 14px;
   text-align: center;
   margin-bottom: 16px;
 }
 
 .verification-title {
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: 0.92rem;
+  font-weight: 800;
   color: var(--heading-color);
   margin-bottom: 6px;
 }
@@ -162,9 +179,9 @@
   display: inline-block;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--primary-color);
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: var(--info-text);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
   border-radius: 999px;
   padding: 3px 12px;
   margin-bottom: 10px;
@@ -195,15 +212,15 @@
 }
 
 .verification-hint {
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   margin-bottom: 10px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .auth-input.otp-input {
   text-align: center;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 800;
   letter-spacing: 8px;
   font-family: Consolas, ui-monospace, monospace;
@@ -218,8 +235,8 @@
 }
 
 .verification-timer {
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.77rem;
+  font-weight: 700;
   color: var(--text-muted);
 }
 
@@ -235,9 +252,10 @@
   background: transparent;
   border: 1px solid var(--border-color);
   color: var(--primary-color);
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 0.78rem;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.79rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -245,7 +263,7 @@
 
 .btn-otp-action:hover:not(:disabled) {
   border-color: var(--primary-color);
-  background: rgba(56, 189, 248, 0.1);
+  background: var(--badge-bg);
 }
 
 .btn-otp-action:disabled {
@@ -260,5 +278,5 @@
 .btn-otp-action.cancel:hover:not(:disabled) {
   color: var(--heading-color);
   border-color: var(--border-strong);
-  background: var(--bg-input);
+  background: var(--bg-surface-hover);
 }

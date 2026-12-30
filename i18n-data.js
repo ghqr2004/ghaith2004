@@ -146,7 +146,7 @@ window.PORTAL_I18N = {
     floating_ai_label: "Smart AI",
     footer_proj_title: "Graduation Project: Cybersecurity Awareness Portal",
     footer_proj_sub: "Cybersecurity Awareness & Digital Protection Checklist Portal for University Students",
-    footer_proj_desc: "A lightweight, free web system running entirely on the client side (100% Client-Side).",
+    footer_proj_desc: "A hybrid zero-knowledge web portal combining client-side privacy tools with a secured ASP.NET Core 8 & PostgreSQL backend.",
     footer_team_title: "Portal Pages",
     footer_student_1: "• Password Strength & Entropy Lab",
     footer_student_2: "• Paginated Security Checklists",
@@ -155,7 +155,7 @@ window.PORTAL_I18N = {
     footer_sup_name: "Central Username (@username) Database",
     footer_dept: "Private Account-to-Account Messaging",
     footer_year: "Open Cybersecurity AI Assistant",
-    footer_bottom: "Developed using standard web technologies (HTML5, CSS3, Vanilla JavaScript, JSON) without external databases or paid tools."
+    footer_bottom: "Built with HTML5, CSS3, Vanilla JavaScript, ASP.NET Core 8 Clean Architecture, SignalR & Supabase PostgreSQL (RLS)."
   },
   ar: {
     nav_logo: "بوابة التوعية بالأمن السيبراني",
@@ -304,7 +304,7 @@ window.PORTAL_I18N = {
     floating_ai_label: "المساعد الذكي",
     footer_proj_title: "مشروع تخرج: بوابة التوعية بالأمن السيبراني",
     footer_proj_sub: "بوابة التوعية بالأمن السيبراني وقوائم الحماية الرقمية لطلبة الجامعات",
-    footer_proj_desc: "نظام ويب خفيف ومجاني يعمل بالكامل من جهة العميل (100% Client-Side).",
+    footer_proj_desc: "بوابة هجينة تجمع بين أدوات خصوصية داخل المتصفح (Zero-Knowledge) وباك إند آمن بـ ASP.NET Core 8 وPostgreSQL.",
     footer_team_title: "صفحات البوابة",
     footer_student_1: "• مختبر قوة كلمات المرور والإنتروبيا",
     footer_student_2: "• قوائم الحماية الأمنية المقسمة",
@@ -313,6 +313,6 @@ window.PORTAL_I18N = {
     footer_sup_name: "قاعدة بيانات أسماء المستخدمين (@username)",
     footer_dept: "مراسلة خاصة مباشرة بين الحسابات",
     footer_year: "مساعد ذكي مفتوح للأمن السيبراني",
-    footer_bottom: "تم التطوير باستخدام تقنيات الويب القياسية (HTML5, CSS3, Vanilla JavaScript, JSON) بدون أدوات مدفوعة."
+    footer_bottom: "مبني بـ HTML5, CSS3, Vanilla JavaScript وASP.NET Core 8 Clean Architecture وSignalR وSupabase PostgreSQL (RLS)."
   }
 };

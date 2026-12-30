@@ -811,10 +811,10 @@ window.PortalLinkXRay = (function () {
         '<div class="lx-meta-item"><span>' + (ar ? 'الامتداد (TLD):' : 'Extension (TLD):') + '</span><strong dir="ltr">' + esc(d.tld ? ('.' + d.tld) : '—') + '</strong></div>' +
         '<div class="lx-meta-item"><span>' + (ar ? 'المنفذ (Port):' : 'Port:') + '</span><strong dir="ltr">' + esc(d.port || '—') + '</strong></div>' +
         (d.suspectedBrand
-          ? '<div class="lx-meta-item" style="border-color:rgba(248,113,113,0.6);"><span>' + (ar ? 'الموقع المُشتبه بانتحاله:' : 'Suspected Target Brand:') + '</span><strong dir="ltr" style="color:#fca5a5;">' + esc(d.suspectedBrand) + '</strong></div>'
+          ? '<div class="lx-meta-item lx-meta-danger"><span>' + (ar ? 'الموقع المُشتبه بانتحاله:' : 'Suspected Target Brand:') + '</span><strong dir="ltr">' + esc(d.suspectedBrand) + '</strong></div>'
           : '') +
         (d.punyHost && d.punyHost !== d.rawHost
-          ? '<div class="lx-meta-item" style="border-color:rgba(248,113,113,0.6);"><span>' + (ar ? 'الترجمة (Punycode):' : 'Decoded Punycode:') + '</span><strong dir="ltr" style="color:#fca5a5;">' + esc(d.punyHost) + '</strong></div>'
+          ? '<div class="lx-meta-item lx-meta-danger"><span>' + (ar ? 'الترجمة (Punycode):' : 'Decoded Punycode:') + '</span><strong dir="ltr">' + esc(d.punyHost) + '</strong></div>'
           : '') +
       '</div>';
 
