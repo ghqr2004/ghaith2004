@@ -863,6 +863,131 @@
   line-height: 1.55;
 }
 
+/* ── Interactive Phishing Mini-Quiz (inside Tutorials) ── */
+.ph-quiz-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ph-quiz-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--heading-color);
+  margin-bottom: 8px;
+}
+
+.ph-quiz-email {
+  margin-bottom: 14px;
+}
+
+.ph-quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ph-choice-btn {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--heading-color);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ph-choice-fake:hover:not(:disabled),
+.ph-choice-fake.selected {
+  background: var(--danger-bg);
+  border-color: var(--danger-color);
+  color: var(--danger-text);
+}
+
+.ph-choice-real:hover:not(:disabled),
+.ph-choice-real.selected {
+  background: var(--success-bg);
+  border-color: var(--secondary-color);
+  color: var(--success-text);
+}
+
+.ph-choice-btn:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.ph-choice-btn.selected:disabled {
+  opacity: 1;
+}
+
+.ph-quiz-feedback {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-color);
+}
+
+.ph-quiz-feedback strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.94rem;
+}
+
+.ph-quiz-feedback p {
+  margin: 0;
+}
+
+.ph-quiz-feedback.ok {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+.ph-quiz-feedback.ok strong {
+  color: var(--success-text);
+}
+
+.ph-quiz-feedback.bad {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.ph-quiz-feedback.bad strong {
+  color: var(--danger-text);
+}
+
+.ph-quiz-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.ph-quiz-score {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--primary-color);
+  font-family: 'Inter', Consolas, monospace;
+}
+
+@media (max-width: 600px) {
+  .ph-quiz-choices {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 820px) {
   .owner-dashboard-grid {
     grid-template-columns: 1fr;

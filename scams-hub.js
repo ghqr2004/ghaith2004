@@ -8,6 +8,86 @@
 window.PortalScamsHub = (function () {
   var activeCategory = 'all';
   var searchQuery = '';
+  var quizIndex = 0;
+  var quizScore = 0;
+  var quizAnswered = null; // null | 'phishing' | 'real'
+  var quizFinished = false;
+  var quizHistory = []; // [{ id, picked, correct }]
+
+  var PHISHING_QUIZ_ITEMS = [
+    {
+      id: 'pq1',
+      answer: 'phishing',
+      from: 'IT-Center <support@ju-portal-verify.xyz>',
+      replyTo: 'help.reset2026@gmail.com',
+      subjectAr: 'عاجل: سيتم إغلاق بريدك الجامعي خلال 3 ساعات!',
+      subjectEn: 'URGENT: Your university email will close in 3 hours!',
+      bodyAr: 'عزيزي الطالب، يرجى تأكيد كلمة المرور فوراً عبر الرابط التالي حتى لا يُحذف حسابك: http://portal.edu.jo@ju-portal-verify.xyz/login',
+      bodyEn: 'Dear Student, confirm your password immediately at http://portal.edu.jo@ju-portal-verify.xyz/login to prevent account deletion.',
+      explainAr: 'تصيد واضح! النطاق الحقيقي هو ju-portal-verify.xyz وليس .edu.jo، وعنوان Reply-To مختلف (gmail.com)، ويستخدم خدعة علامة @ وتهديداً بالوقت مع طلب كلمة المرور.',
+      explainEn: 'Clearly phishing! The real domain is ju-portal-verify.xyz (not .edu.jo), Reply-To is a personal Gmail, uses the deceptive @ trick, urgency threat, and requests your password.'
+    },
+    {
+      id: 'pq2',
+      answer: 'real',
+      from: 'Registration Office <noreply@ju.edu.jo>',
+      replyTo: 'registration@ju.edu.jo',
+      subjectAr: 'تذكير بموعد فترة السحب والإضافة',
+      subjectEn: 'Reminder: Add/Drop Registration Window',
+      bodyAr: 'مرحباً غيث، نذكّرك بأن فترة السحب والإضافة تبدأ يوم الأحد الساعة 9:00 صباحاً. يرجى الدخول مباشرةً إلى بوابة الطالب الرسمية من متصفحك لإدارة جدولك. لا نطلب كلمة مرورك عبر البريد.',
+      bodyEn: 'Hello Ghaith, this is a reminder that add/drop opens Sunday at 9:00 AM. Please open the official student portal directly in your browser to manage your schedule. We never ask for your password by email.',
+      explainAr: 'إيميل حقيقي! المرسل وReply-To كلاهما من النطاق الجامعي الرسمي (.edu.jo)، موجّه باسمك، نبرته هادئة، ولا يضع روابط مشبوهة ولا يطلب كلمة مرور أو OTP.',
+      explainEn: 'Legitimate! Both From and Reply-To use the official .edu.jo domain, it addresses you by name, has a calm tone, no shady links, and does not request secrets.'
+    },
+    {
+      id: 'pq3',
+      answer: 'phishing',
+      from: 'Account Security <no-reply@rnicrosoft.com>',
+      replyTo: 'no-reply@rnicrosoft.com',
+      subjectAr: 'تنبيه أمني: تم رصد دخول مريب إلى حسابك',
+      subjectEn: 'Security Alert: Suspicious sign-in detected',
+      bodyAr: 'لاحظنا تسجيلاً غير مصرح به من جهاز غير معروف. اضغط هنا الآن لإلغاء الدخول وتأكيد حسابك: https://rnicrosoft.com/verify',
+      bodyEn: 'We noticed an unauthorized sign-in from an unknown device. Click here now to cancel and verify: https://rnicrosoft.com/verify',
+      explainAr: 'تصيد متقن! لاحظ الدومين rnicrosoft.com — تم استبدال حرف m بحرفَي rn ليخدع العين! دائماً افتح موقع Microsoft أو Google بنفسك بدل الضغط على روابط الإيميل.',
+      explainEn: 'Clever phishing! Look closely at "rnicrosoft.com" — it swaps "m" with "r"+"n" to trick your eyes. Always open official account pages directly.'
+    },
+    {
+      id: 'pq4',
+      answer: 'phishing',
+      from: 'DHL Express <customs@dhl-pay-fee.click>',
+      replyTo: 'payments@dhl-pay-fee.click',
+      subjectAr: 'شحنتك معلّقة — يرجى دفع 2.40 دينار',
+      subjectEn: 'Package on hold — pay $2.40 customs fee',
+      bodyAr: 'طردك متوقف في الجمارك. ادفع رسوماً رمزية قدرها 2.40 دينار وأدخل بيانات بطاقتك البنكية ورمز SMS خلال 6 ساعات لتجنب إرجاع الشحنة.',
+      bodyEn: 'Your parcel is held at customs. Pay a small $2.40 fee and enter your card details and SMS code within 6 hours to avoid return.',
+      explainAr: 'تصيد! امتداد .click غير رسمي وليس موقع DHL، والمبلغ الصغير يُستخدم لتشجيعك على إدخال بطاقتك البنكية وسرقة رمز SMS البنكي (OTP).',
+      explainEn: 'Phishing! ".click" is not DHL\'s official domain. Tiny fees lower your guard so attackers can steal your bank card and SMS OTP.'
+    },
+    {
+      id: 'pq5',
+      answer: 'real',
+      from: 'Google <no-reply@accounts.google.com>',
+      replyTo: 'no-reply@accounts.google.com',
+      subjectAr: 'إشعار أمني: تسجيل دخول جديد من جهاز Windows',
+      subjectEn: 'Security alert: New sign-in on Windows',
+      bodyAr: 'تم تسجيل الدخول إلى حسابك للتو من جهاز Windows. إذا كنت أنت من قام بذلك فلا يلزم اتخاذ أي إجراء. للتحقق من أجهزتك افتح إعدادات حسابك مباشرة في myaccount.google.com.',
+      bodyEn: 'Your account was just signed in to from a Windows device. If this was you, no action is needed. To review your devices, visit myaccount.google.com directly.',
+      explainAr: 'إيميل حقيقي! النطاق الرسمي هو accounts.google.com، يخبرك بأنه لا حاجة لأي إجراء إذا كنت أنت، ولا يطلب كلمة مرورك أو رمز تحقق.',
+      explainEn: 'Legitimate! Sent from the genuine accounts.google.com domain, asks for no action if it was you, and never requests your password or OTP.'
+    },
+    {
+      id: 'pq6',
+      answer: 'phishing',
+      from: 'Dr. Ahmad <ahmad.office.private@gmail.com>',
+      replyTo: 'ahmad.office.private@gmail.com',
+      subjectAr: 'خدمة عاجلة خلال اجتماع',
+      subjectEn: 'Quick favor during my meeting',
+      bodyAr: 'مرحباً، أنا في اجتماع حالياً. سيصلك الآن رمز من 6 أرقام على بريدك الإلكتروني لتأكيد حساب المنصة الجامعية — أرسله لي فوراً ومشكور.',
+      bodyEn: 'Hi, I am currently in a meeting. A 6-digit code will arrive in your email right now to confirm the portal account — please reply with it ASAP.',
+      explainAr: 'تصيد موجّه (Spear Phishing)! المرسل يستخدم Gmail خارجي ينتحل صفة دكتور، ويطلب رمز OTP سرياً. لا تشارك أي رمز تحقق مع أي شخص مهما كان منصبه!',
+      explainEn: 'Spear phishing! The sender uses a personal Gmail to impersonate a professor and asks for your secret 6-digit OTP. NEVER share an OTP code with anyone.'
+    }
+  ];
 
   var LIFECYCLE_STEPS = [
     {
@@ -397,10 +477,148 @@ window.PortalScamsHub = (function () {
     }).join('');
   }
 
+  function renderQuiz() {
+    var box = document.getElementById('phishingQuizBox');
+    if (!box) return;
+    var ar = isAr();
+    var esc = window.PortalApi.escapeHtml;
+    var total = PHISHING_QUIZ_ITEMS.length;
+
+    if (quizFinished) {
+      var pct = Math.round((quizScore / total) * 100);
+      var verdictCls = pct >= 80 ? 'ec-ok' : (pct >= 50 ? 'ec-warn' : 'ec-danger');
+      var verdictText = pct >= 80
+        ? (ar ? '🏆 ممتاز! عينك صائدة للتصيد' : '🏆 Great eye! You spot phishing fast')
+        : (pct >= 50
+            ? (ar ? '👍 جيد، لكن انتبه للتفاصيل الدقيقة!' : '👍 Good start — watch the subtle clues!')
+            : (ar ? '⚠️ راجع المقارنة بالأعلى وحاول مجدداً' : '⚠️ Review the guide above and retry'));
+
+      var reviewHtml = quizHistory.map(function (h, i) {
+        var qItem = PHISHING_QUIZ_ITEMS.find(function (x) { return x.id === h.id; });
+        var cls = h.correct ? 'lx-find-ok' : 'lx-find-danger';
+        var icon = h.correct ? '✅' : '✕';
+        return '<div class="lx-finding ' + cls + '">' +
+          '<strong>' + icon + ' #' + (i + 1) + ' — ' + esc(ar ? qItem.subjectAr : qItem.subjectEn) + '</strong>' +
+          '<div>' + esc(ar ? qItem.explainAr : qItem.explainEn) + '</div>' +
+        '</div>';
+      }).join('');
+
+      box.innerHTML =
+        '<div class="ph-block-head">' +
+          '<h3>' + (ar ? '🎯 نتيجة كويز كشف التصيد' : '🎯 Phishing Quiz Results') + '</h3>' +
+        '</div>' +
+        '<div class="ph-quiz-card">' +
+          '<div class="ph-quiz-summary">' +
+            '<div class="ph-quiz-score">' + quizScore + ' / ' + total + ' (' + pct + '%)</div>' +
+            '<span class="ec-badge ' + verdictCls + '">' + verdictText + '</span>' +
+          '</div>' +
+          '<div class="lx-findings-list" style="margin:14px 0;">' + reviewHtml + '</div>' +
+          '<div style="text-align:center;">' +
+            '<button type="button" class="btn-primary" id="phQuizRetryBtn">' + (ar ? '🔄 إعادة الكويز' : '🔄 Retry Quiz') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      var retryBtn = document.getElementById('phQuizRetryBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          quizIndex = 0;
+          quizScore = 0;
+          quizAnswered = null;
+          quizFinished = false;
+          quizHistory = [];
+          renderQuiz();
+        });
+      }
+      return;
+    }
+
+    var item = PHISHING_QUIZ_ITEMS[quizIndex];
+    var progressPct = Math.round(((quizIndex + (quizAnswered ? 1 : 0)) / total) * 100);
+    var isCorrect = quizAnswered !== null && quizAnswered === item.answer;
+
+    var feedbackHtml = '';
+    if (quizAnswered !== null) {
+      var ansLabel = item.answer === 'phishing'
+        ? (ar ? '🚨 تصيد (Phishing)' : '🚨 Phishing')
+        : (ar ? '✅ إيميل حقيقي' : '✅ Legitimate');
+      feedbackHtml =
+        '<div class="ph-quiz-feedback ' + (isCorrect ? 'ok' : 'bad') + '">' +
+          '<strong>' +
+            (isCorrect
+              ? (ar ? '✅ إجابة صحيحة! ' : '✅ Correct! ')
+              : (ar ? '✕ إجابة خاطئة — الإجابة الصحيحة: ' : '✕ Not quite — correct answer: ')) +
+            (!isCorrect ? ansLabel : '') +
+          '</strong>' +
+          '<p>' + esc(ar ? item.explainAr : item.explainEn) + '</p>' +
+          '<button type="button" class="btn-primary" id="phQuizNextBtn" style="margin-top:10px;padding:8px 18px;font-size:0.86rem;">' +
+            (quizIndex + 1 < total
+              ? (ar ? 'المثال التالي ←' : 'Next Example →')
+              : (ar ? 'عرض النتيجة النهائية 🏆' : 'Show Final Score 🏆')) +
+          '</button>' +
+        '</div>';
+    }
+
+    box.innerHTML =
+      '<div class="ph-block-head">' +
+        '<h3>' + (ar ? '🎯 كويز تطبيقي: هل هذا الإيميل تصيد أم حقيقي؟' : '🎯 Mini-Quiz: Phishing or Legitimate Email?') + '</h3>' +
+        '<p>' + (ar ? 'اقرأ بيانات المرسل والمحتوى وحاول كشف الإيميلات المزيفة قبل أن ترى التفسير!' : 'Inspect the sender headers and message carefully, then choose your verdict!') + '</p>' +
+      '</div>' +
+      '<div class="ph-quiz-card">' +
+        '<div class="ph-quiz-meta">' +
+          '<span>' + (ar ? ('المثال ' + (quizIndex + 1) + ' من ' + total) : ('Example ' + (quizIndex + 1) + ' of ' + total)) + '</span>' +
+          '<span class="entropy-badge">' + (ar ? ('النقاط: ' + quizScore) : ('Score: ' + quizScore)) + '</span>' +
+        '</div>' +
+        '<div class="meter-track" style="margin-bottom:14px;"><div class="meter-fill" style="width:' + progressPct + '%;"></div></div>' +
+        '<div class="ph-email-mock ph-quiz-email">' +
+          '<div class="ph-mock-headers" dir="ltr">' +
+            '<div><span>From:</span> <strong>' + esc(item.from) + '</strong></div>' +
+            '<div><span>Reply-To:</span> ' + esc(item.replyTo) + '</div>' +
+            '<div><span>Subject:</span> ' + esc(ar ? item.subjectAr : item.subjectEn) + '</div>' +
+          '</div>' +
+          '<div class="ph-mock-body">' + esc(ar ? item.bodyAr : item.bodyEn) + '</div>' +
+        '</div>' +
+        '<div class="ph-quiz-choices">' +
+          '<button type="button" class="ph-choice-btn ph-choice-fake' + (quizAnswered === 'phishing' ? ' selected' : '') + '" data-pq-choice="phishing"' + (quizAnswered !== null ? ' disabled' : '') + '>' +
+            (ar ? '🚨 إيميل تصيد (Phishing)' : '🚨 Phishing Email') +
+          '</button>' +
+          '<button type="button" class="ph-choice-btn ph-choice-real' + (quizAnswered === 'real' ? ' selected' : '') + '" data-pq-choice="real"' + (quizAnswered !== null ? ' disabled' : '') + '>' +
+            (ar ? '✅ إيميل حقيقي (Real)' : '✅ Legitimate Email') +
+          '</button>' +
+        '</div>' +
+        feedbackHtml +
+      '</div>';
+
+    box.querySelectorAll('[data-pq-choice]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (quizAnswered !== null) return;
+        var picked = btn.getAttribute('data-pq-choice');
+        var correct = picked === item.answer;
+        quizAnswered = picked;
+        if (correct) quizScore++;
+        quizHistory.push({ id: item.id, picked: picked, correct: correct });
+        renderQuiz();
+      });
+    });
+
+    var nextBtn = document.getElementById('phQuizNextBtn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (quizIndex + 1 < total) {
+          quizIndex++;
+          quizAnswered = null;
+        } else {
+          quizFinished = true;
+        }
+        renderQuiz();
+      });
+    }
+  }
+
   function renderAll() {
     renderLifecycle();
     renderComparison();
     renderExamples();
+    renderQuiz();
   }
 
   function init() {
