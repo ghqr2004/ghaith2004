@@ -507,6 +507,187 @@
   border-color: rgba(56, 189, 248, 0.3);
 }
 
+/* Phishing-Only Tutorials, Lifecycle & Real-vs-Fake Comparison */
+.ph-block {
+  margin-bottom: 24px;
+}
+
+.ph-block-head {
+  margin-bottom: 12px;
+}
+.ph-block-head h3 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  color: var(--primary-color);
+}
+.ph-block-head p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.ph-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+}
+
+.ph-step-card {
+  position: relative;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ph-step-num {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #04101c;
+  font-weight: 800;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ph-step-icon {
+  font-size: 1.45rem;
+}
+.ph-step-card h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--heading-color);
+}
+.ph-step-card p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.ph-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.ph-email-mock {
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ph-mock-fake { border-color: rgba(248, 113, 113, 0.45); }
+.ph-mock-real { border-color: rgba(16, 185, 129, 0.45); }
+
+.ph-mock-banner {
+  padding: 9px 14px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.ph-mock-banner.fake {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+}
+.ph-mock-banner.real {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.ph-mock-headers {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--text-color);
+  font-family: Consolas, ui-monospace, monospace;
+}
+.ph-mock-headers span {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.ph-mock-body {
+  padding: 12px 14px;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-color);
+  flex: 1;
+}
+
+.ph-email-mock mark {
+  background: rgba(248, 113, 113, 0.22);
+  color: #fecaca;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.ph-good {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.ph-mock-foot {
+  padding: 8px 14px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border-top: 1px solid var(--border-color);
+}
+.ph-mock-foot.fake { background: rgba(248, 113, 113, 0.08); color: #fca5a5; }
+.ph-mock-foot.real { background: rgba(16, 185, 129, 0.08); color: #6ee7b7; }
+
+.ph-table .ph-cell-fake { color: #fca5a5; }
+.ph-table .ph-cell-real { color: #6ee7b7; }
+
+.ph-sample-box {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px dashed rgba(248, 113, 113, 0.4);
+  font-size: 0.82rem;
+}
+.ph-sample-from {
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: #fca5a5;
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+.ph-sample-text {
+  color: var(--text-color);
+  line-height: 1.5;
+}
+
+.ph-flags-box {
+  margin: 8px 0 10px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.ph-flags-box strong {
+  color: var(--heading-color);
+  display: block;
+  margin-bottom: 4px;
+}
+.ph-flags-box ul {
+  margin: 0;
+  padding-inline-start: 18px;
+  line-height: 1.55;
+}
+
 /* Floating AI Drawer */
 .floating-ai-btn {
   position: fixed;

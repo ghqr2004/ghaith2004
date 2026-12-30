@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="theme-colors.css?v=20261222i">
   <link rel="stylesheet" href="layout.css?v=20261222j">
   <link rel="stylesheet" href="auth.css?v=20261223a">
-  <link rel="stylesheet" href="chat-ai.css?v=20261223f">
+  <link rel="stylesheet" href="chat-ai.css?v=20261230a">
   <link rel="stylesheet" href="security-intro.css?v=20261223j">
 </head>
 <body>
@@ -243,7 +243,7 @@
           </div>
           <div class="loc-card-footer">
             <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge">6 Guides</span>
+            <span class="entropy-badge">8 Examples</span>
           </div>
         </div>
 
@@ -476,23 +476,33 @@
       </div>
     </section>
 
-    <!-- 3. Scam Awareness & FAQ Hub -->
+    <!-- 3. Phishing-Only Tutorials & Email Detection Hub -->
     <section id="scams" class="card">
       <div class="section-header">
-        <h2 data-i18n="scam_title">🎣 Phishing Tactics Awareness & FAQ Hub</h2>
-        <p data-i18n="scam_desc">Real-world examples of scam tactics targeting university students with practical instructions on how to handle them.</p>
+        <h2 data-i18n="scam_title">🎣 Phishing Guide: How Email Phishing Works & Examples</h2>
+        <p data-i18n="scam_desc">Dedicated 100% to phishing: understand how email phishing works, compare real vs. fake emails, and explore realistic examples.</p>
       </div>
 
-      <!-- Search Bar and Category Filter Buttons -->
+      <!-- A. 5-Stage Email Phishing Attack Lifecycle -->
+      <div id="phishingLifecycleBox" class="ph-block"></div>
+
+      <!-- B. Real vs. Phishing Email Comparison & 7-Point Table -->
+      <div id="phishingCompareBox" class="ph-block"></div>
+
+      <!-- C. Searchable Realistic Phishing Examples -->
+      <div class="ph-block-head" style="margin-top: 22px;">
+        <h3 data-i18n="scam_examples_heading">📚 Real-World Phishing Examples</h3>
+      </div>
+
+      <!-- Search Bar and Phishing-Only Category Filter Buttons -->
       <div class="filter-search-bar">
-        <input type="text" id="searchInput" class="search-input" data-i18n-placeholder="scam_search_ph" placeholder="Search phishing tactics & tips (e.g., scholarship, wifi, password)...">
+        <input type="text" id="searchInput" class="search-input" data-i18n-placeholder="scam_search_ph" placeholder="Search phishing examples (e.g., scholarship, rnicrosoft, OTP, pdf.exe)...">
         <div class="filter-buttons">
-          <button class="btn-filter active" data-category="all" data-i18n="filter_all">All</button>
-          <button class="btn-filter" data-category="university_email" data-i18n="filter_email">University Email</button>
-          <button class="btn-filter" data-category="scholarships" data-i18n="filter_scholarships">Scholarships & Grants</button>
-          <button class="btn-filter" data-category="wifi" data-i18n="filter_wifi">Wi-Fi Networks</button>
-          <button class="btn-filter" data-category="social" data-i18n="filter_social">Social Accounts</button>
-          <button class="btn-filter" data-category="faq" data-i18n="filter_faq">FAQs</button>
+          <button type="button" class="btn-filter active" data-category="all" data-i18n="filter_all">All</button>
+          <button type="button" class="btn-filter" data-category="university_email" data-i18n="filter_email">University Email</button>
+          <button type="button" class="btn-filter" data-category="scholarships" data-i18n="filter_scholarships">Scholarships</button>
+          <button type="button" class="btn-filter" data-category="brand" data-i18n="filter_brand">Brands & Couriers</button>
+          <button type="button" class="btn-filter" data-category="spear" data-i18n="filter_spear">Spear & Attachments</button>
         </div>
       </div>
 
@@ -729,12 +739,12 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261223g"></script>
+  <script src="i18n-data.js?v=20261230a"></script>
   <script src="theme-lang.js"></script>
   <script src="api-client.js?v=20261223j"></script>
   <script src="password-analyzer.js?v=20261222"></script>
   <script src="checklists.js?v=20261222"></script>
-  <script src="scams-hub.js?v=20261222"></script>
+  <script src="scams-hub.js?v=20261230a"></script>
   <script src="navigation.js?v=20261223g"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261223j"></script>
