@@ -39,14 +39,15 @@ window.PortalThemeLang = (function () {
     });
 
     document.querySelectorAll('.lang-btn').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-lang-option') === option);
+      var btnOpt = btn.getAttribute('data-lang-option');
+      btn.classList.toggle('active', btnOpt === option || (option === 'auto' && btnOpt === lang));
     });
 
     window.dispatchEvent(new CustomEvent('portal:langChanged', { detail: { lang: lang } }));
   }
 
   function init() {
-    var savedTheme = localStorage.getItem('portal_theme') || 'dark';
+    var savedTheme = localStorage.getItem('portal_theme') || 'system';
     var savedLang = localStorage.getItem('portal_lang') || 'auto';
 
     document.querySelectorAll('.theme-btn').forEach(function (btn) {
@@ -64,7 +65,7 @@ window.PortalThemeLang = (function () {
     if (window.matchMedia) {
       var mq = window.matchMedia('(prefers-color-scheme: light)');
       var onChange = function () {
-        if ((localStorage.getItem('portal_theme') || 'dark') === 'system') {
+        if ((localStorage.getItem('portal_theme') || 'system') === 'system') {
           applyTheme('system');
         }
       };

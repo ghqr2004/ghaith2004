@@ -1,385 +1,309 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cybersecurity Awareness Portal | بوابة التوعية بالأمن السيبراني</title>
+  <title>Cybersecurity Awareness Portal</title>
+  <meta name="description" content="Password testing, link checking, security checklists, phishing guide and interactive quiz for university students, in Arabic and English.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
-  <!-- Zero-Flicker Theme & Language Auto-Detection (Root Folder) -->
-  <script src="theme-init.js"></script>
+  <!-- Applies the saved theme and language before first paint -->
+  <script src="theme-init.js?v=20261230d"></script>
 
-  <!-- Clean Bilingual Typography (Cairo for Arabic, Inter for English) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 
-  <!-- Modular Stylesheets (Root Folder) -->
-  <link rel="stylesheet" href="theme-colors.css?v=20261230b">
-  <link rel="stylesheet" href="layout.css?v=20261230b">
-  <link rel="stylesheet" href="auth.css?v=20261230b">
-  <link rel="stylesheet" href="chat-ai.css?v=20261230c">
-  <link rel="stylesheet" href="security-intro.css?v=20261230b">
+  <link rel="stylesheet" href="theme-colors.css?v=20261230d">
+  <link rel="stylesheet" href="layout.css?v=20261230d">
+  <link rel="stylesheet" href="auth.css?v=20261230d">
+  <link rel="stylesheet" href="chat-ai.css?v=20261230d">
+  <link rel="stylesheet" href="security-intro.css?v=20261230d">
 </head>
-<body>
+<body data-page="hub">
 
-  <!-- Top Navigation Bar -->
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 32 32">
+      <path style="fill:var(--mark,var(--primary-color))" d="M16 2 28 6.2v9.3c0 7-4.9 12-12 14.5C8.9 27.5 4 22.5 4 15.500V6.200Z"/>
+      <path style="fill:var(--hole,var(--bg-surface))" d="M16 9.200a3.900 3.900 0 0 0-1.900 7.300L13 22.200h6l-1.100-5.700A3.900 3.900 0 0 0 16 9.200Z"/>
+    </symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.500" r="4.500"/><path d="M11.300 12.300 20 3.500M16.500 7l3 3M13.800 9.700l2 2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 6 1.500 1.500L7.500 4.500M3 13l1.500 1.500 3-3M3 20l1.500 1.500 3-3M11 6h10M11 13h10M11 20h10"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3 4.500v14c4 0 7 .5 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .5-9 2ZM12 6.500v14"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4.500h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.500 4.500 0 0 0 6.500.3l3-3a4.500 4.500 0 0 0-6.400-6.400L11.500 6.500M14 10a4.500 4.500 0 0 0-6.500-.3l-3 3a4.500 4.500 0 0 0 6.400 6.400l1.600-1.600"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 0 1 5.500.7c0 1.900-2.800 2.300-2.800 4M12 17.200v.1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.500" rx="1.500"/><path d="M8.500 20.500h7M12 16.500v4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.500" y="10.500" width="15" height="10.500" rx="1.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.200 16.200 4.800 4.800"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M5.500 9.500A7 7 0 0 1 17.500 7L20 10M18.500 14.500A7 7 0 0 1 6.500 17L4 14"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.500v12M7 11l5 5 5-5M4 20.500h16"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2.500v2.500H14ZM20 14v2.500M14 20h2.500M20 20h-.500"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
   <header class="navbar">
     <div class="container nav-content">
       <div class="logo">
-        <span class="nav-logo-icon">🛡️</span>
-        <span data-i18n="nav_logo">University Cybersecurity Portal</span>
+        <svg class="logo-mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span data-i18n="nav_logo">Cybersecurity Awareness Portal</span>
       </div>
-      <div class="nav-right-group">
-        <!-- Language & Theme Switchers Side-by-Side -->
-        <div class="controls-toolbar">
-          <!-- Language Switcher (Arabic / English / Auto Browser Language) -->
-          <div class="switcher-group" role="group" aria-label="Language Selector">
-            <button type="button" class="ctrl-btn lang-btn" data-lang-option="ar" title="العربية (RTL)">
-              <span>🌐</span>
-              <span>عربي</span>
-            </button>
-            <button type="button" class="ctrl-btn lang-btn" data-lang-option="en" title="English (LTR)">
-              <span>🌐</span>
-              <span>EN</span>
-            </button>
-            <button type="button" class="ctrl-btn lang-btn" data-lang-option="auto" title="Auto Detect Browser Language">
-              <span>⚡</span>
-              <span data-i18n="btn_lang_auto">Auto</span>
-            </button>
-          </div>
-
-          <!-- Theme Switcher (Light / Dark / System Auto) -->
-          <div class="switcher-group" role="group" aria-label="Theme Mode Selector">
-            <button type="button" class="ctrl-btn theme-btn" data-theme-option="light" title="Light Mode">
-              <span>☀️</span>
-              <span data-i18n="btn_theme_light">Light</span>
-            </button>
-            <button type="button" class="ctrl-btn theme-btn" data-theme-option="dark" title="Dark Mode">
-              <span>🌙</span>
-              <span data-i18n="btn_theme_dark">Dark</span>
-            </button>
-            <button type="button" class="ctrl-btn theme-btn" data-theme-option="system" title="Auto Sync with Browser/OS Theme">
-              <span>💻</span>
-              <span data-i18n="btn_theme_auto">Auto</span>
-            </button>
-          </div>
-
-          <!-- Logged-In User Badge & Switch/Logout Button -->
-          <div class="user-profile-bar" id="userProfileBar">
-            <span class="user-status-dot"></span>
-            <span id="ownerBadgePill" class="owner-badge-pill" style="display: none;">OWNER</span>
-            <span id="navUserName">Account</span>
-            <button type="button" id="openAuthModalBtn" class="btn-logout" data-i18n="btn_logout">Sign Out</button>
-          </div>
+      <div class="controls-toolbar">
+        <div class="switcher-group" role="group" aria-label="Language">
+          <button type="button" class="ctrl-btn lang-btn" data-lang-option="en" lang="en" title="English">EN</button>
+          <button type="button" class="ctrl-btn lang-btn" data-lang-option="ar" lang="ar" title="العربية">عربي</button>
+        </div>
+        <div class="switcher-group" role="group" aria-label="Theme">
+          <button type="button" class="ctrl-btn theme-btn" data-theme-option="light" title="Light" aria-label="Light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+          <button type="button" class="ctrl-btn theme-btn" data-theme-option="dark" title="Dark" aria-label="Dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+          <button type="button" class="ctrl-btn theme-btn" data-theme-option="system" title="Same as device" aria-label="Same as device"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg></button>
+        </div>
+        <div class="user-profile-bar" id="userProfileBar">
+          <span id="navUserName" dir="ltr">Account</span>
+          <span id="ownerBadgePill" class="owner-badge-pill" style="display: none;" data-i18n="owner_badge">Owner</span>
+          <button type="button" id="openAuthModalBtn" class="btn-logout" data-i18n="btn_logout">Sign out</button>
         </div>
       </div>
     </div>
+    <nav id="locations-hub" class="container locations-nav-bar" aria-label="Main">
+      <button type="button" class="loc-tab-btn active" data-loc-btn="hub" data-i18n="loc_btn_hub">Home</button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="password-analyzer" data-i18n="loc_btn_pwd">Password test</button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="link-xray" data-i18n="loc_btn_xray">Link checker</button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="checklists" data-i18n="loc_btn_chk">Checklists</button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="scams" data-i18n="loc_btn_scams">Phishing guide</button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="community" data-i18n="loc_btn_comm">Messages</button>
+      <button type="button" class="loc-tab-btn" data-loc-btn="ai-assistant" data-i18n="loc_btn_ai">Assistant</button>
+    </nav>
   </header>
 
-  <!-- Hero & Introduction Section -->
+  <!-- Introduction (home page only) -->
   <section class="hero">
-    <div class="container">
-      <h1 data-i18n="hero_title">Your Practical Guide to Digital Protection & Cybersecurity</h1>
-      <p data-i18n="hero_desc">An interactive platform designed for university students to enhance digital awareness, test password strength, and track personal security practices.</p>
-      <div class="privacy-badge" data-i18n="hero_badge">
-        🔒 100% Security & Privacy: Processed entirely inside your browser without saving or sending any input over the internet
+    <div class="container hero-grid">
+      <div>
+        <h1 data-i18n="hero_title">Spot the scam before it gets your account</h1>
+        <p class="lead" data-i18n="hero_desc">Free tools and short guides that help university students test passwords, check suspicious links and lock down their accounts.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn-primary" data-open-loc="link-xray" data-i18n="hero_cta_link">Check a link</button>
+          <button type="button" class="btn-reset" data-open-loc="password-analyzer" data-i18n="hero_cta_pwd">Test a password</button>
+        </div>
+        <p class="privacy-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="hero_badge">Passwords and links you test stay in your browser. They are never sent anywhere.</span></p>
       </div>
+      <figure class="link-demo">
+        <figcaption data-i18n="demo_top">At a glance, this looks like Microsoft.</figcaption>
+        <div class="address-bar" dir="ltr"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><div>rnicrosoft.com<span>/login</span></div></div>
+        <p data-i18n="demo_bottom">Letter by letter, the “m” is really an “r” and an “n”.</p>
+        <div class="letters" dir="ltr" aria-hidden="true"><i class="fake">r</i><i class="fake">n</i><i>i</i><i>c</i><i>r</i><i>o</i><i>s</i><i>o</i><i>f</i><i>t</i><i>.</i><i>c</i><i>o</i><i>m</i></div>
+        <button type="button" data-open-loc="link-xray" data-run-preset="visual" data-i18n="demo_cta">See the full check of this link</button>
+      </figure>
     </div>
   </section>
 
-  <!-- Database Authentication & @username Registration Gate -->
+  <!-- Sign-in screen (2-column split matching reference structure) -->
   <div id="authGateOverlay" class="auth-overlay">
-    <div class="auth-modal">
-      <div class="auth-header">
-        <span class="auth-icon">🔐</span>
-        <h2 data-i18n="auth_title">تسجيل الدخول وإنشاء الحساب | Sign In & Register</h2>
-        <p data-i18n="auth_subtitle">سجّل دخولك مباشرة أو أنشئ حساباً جديداً بـ @username | Sign in directly or create a new account with a unique @username.</p>
+    <aside class="auth-aside">
+      <div class="logo">
+        <svg class="logo-mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span data-i18n="nav_logo">Cybersecurity Awareness Portal</span>
       </div>
-
-      <div class="auth-tabs">
-        <button type="button" id="tabLoginBtn" class="auth-tab-btn active" data-i18n="auth_tab_login">دخول / Sign In</button>
-        <button type="button" id="tabRegisterBtn" class="auth-tab-btn" data-i18n="auth_tab_register">حساب جديد / Register</button>
+      <div>
+        <h2 data-i18n="hero_title">Spot the scam before it gets your account</h2>
+        <ul>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n="aside_1">Check suspicious links and QR codes before you open them</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="aside_2">Test how strong a password really is</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="aside_3">Work through security checklists and keep your progress</span></li>
+        </ul>
       </div>
+      <small data-i18n="footer_proj_title">Computer science graduation project</small>
+    </aside>
 
-      <div id="authErrorBox" class="auth-error-msg"></div>
-      <div id="authSuccessBox" class="auth-success-msg"></div>
-
-      <form id="portalAuthForm">
-        <!-- New Account Only: Full Name -->
-        <div class="auth-form-group" id="authNameGroup" style="display: none;">
-          <label for="authNameInput" data-i18n="auth_lbl_name">الاسم الكامل / Full Name</label>
-          <input type="text" id="authNameInput" class="auth-input" placeholder="">
+    <div class="auth-main">
+      <div class="switcher-group" role="group" aria-label="Language">
+        <button type="button" class="ctrl-btn lang-btn" data-lang-option="en" lang="en">EN</button>
+        <button type="button" class="ctrl-btn lang-btn" data-lang-option="ar" lang="ar">عربي</button>
+      </div>
+      <div class="auth-modal">
+        <div class="logo auth-mobile-brand">
+          <svg class="logo-mark" aria-hidden="true"><use href="#i-mark"/></svg>
+          <span data-i18n="nav_logo">Cybersecurity Awareness Portal</span>
+        </div>
+        <div class="auth-header">
+          <h2 data-i18n="auth_title">Welcome</h2>
+          <p data-i18n="auth_subtitle">Sign in, or create an account to get started.</p>
         </div>
 
-        <!-- New Account Only: Unique Username (@username) -->
-        <div class="auth-form-group" id="authUsernameGroup" style="display: none;">
-          <label for="authUsernameInput" data-i18n="auth_lbl_username">اسم المستخدم الفريد / Unique Username (@username)</label>
-          <input type="text" id="authUsernameInput" class="auth-input" dir="ltr" placeholder="">
+        <div class="auth-tabs">
+          <button type="button" id="tabLoginBtn" class="auth-tab-btn active" data-i18n="auth_tab_login">Sign in</button>
+          <button type="button" id="tabRegisterBtn" class="auth-tab-btn" data-i18n="auth_tab_register">Create account</button>
         </div>
 
-        <!-- Email Address -->
-        <div class="auth-form-group" id="authEmailGroup">
-          <label for="authEmailInput" id="authEmailLabel" data-i18n="auth_lbl_email">البريد الإلكتروني أو @username / Email or @username</label>
-          <input type="text" id="authEmailInput" class="auth-input" dir="ltr" placeholder="">
-        </div>
+        <div id="authErrorBox" class="auth-error-msg" role="alert"></div>
+        <div id="authSuccessBox" class="auth-success-msg" role="status"></div>
 
-        <!-- Password -->
-        <div class="auth-form-group" id="authPasswordGroup">
-          <label for="authPasswordInput" data-i18n="auth_lbl_pwd">كلمة المرور / Password</label>
-          <input type="password" id="authPasswordInput" class="auth-input" placeholder="">
-        </div>
-
-        <!-- Optional Specialization -->
-        <div class="auth-form-group" id="authMajorGroup" style="display: none;">
-          <label for="authMajorInput" data-i18n="auth_lbl_major">التخصص الجامعي (اختياري) / Specialization (Optional)</label>
-          <input type="text" id="authMajorInput" class="auth-input" placeholder="">
-        </div>
-
-        <!-- Site Owner Secret Key Group -->
-        <div class="auth-form-group" id="authOwnerKeyGroup" style="display: none;">
-          <label for="authOwnerKeyInput" data-i18n="auth_lbl_owner_key">الرمز السري لمالك الموقع / Site Owner Secret Code</label>
-          <input type="password" id="authOwnerKeyInput" class="auth-input" autocomplete="off" spellcheck="false" placeholder="">
-        </div>
-
-        <!-- Confirmation / 2FA Verification Code Box -->
-        <div class="verification-box" id="verificationStepBox" style="display: none;">
-          <div class="verification-title" id="verifyBoxTitle" data-i18n="auth_verify_title">✅ رمز تأكيد الحساب | Account Confirmation Code</div>
-          <div class="verification-email-pill" id="verifyEmailTarget" dir="ltr" style="display: none;"></div>
-          <div class="otp-demo-wrapper" id="demoOtpWrapper" style="display: none;">
-            <span class="otp-demo-label" id="demoOtpLabel" data-i18n="auth_otp_demo_label">وضع التجربة — الرمز المؤقت:</span>
-            <div class="verification-code-badge" id="generatedOtpDisplay" dir="ltr">------</div>
+        <form id="portalAuthForm">
+          <div class="auth-form-group" id="authNameGroup" style="display: none;">
+            <label for="authNameInput" data-i18n="auth_lbl_name">Full name</label>
+            <input type="text" id="authNameInput" class="auth-input" autocomplete="name">
           </div>
-          <div class="verification-hint" id="verifyBoxHint" data-i18n="auth_verify_hint">أدخل الرمز المكوّن من 6 أرقام لتفعيل حسابك | Enter the 6-digit code to activate your account:</div>
-          <input type="text" id="authOtpInput" class="auth-input otp-input" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
-          <div class="verification-meta">
-            <span class="verification-timer" id="verifyExpiryTimer"></span>
+          <div class="auth-form-group" id="authUsernameGroup" style="display: none;">
+            <label for="authUsernameInput" data-i18n="auth_lbl_username">Username</label>
+            <input type="text" id="authUsernameInput" class="auth-input" dir="ltr" placeholder="@username" autocomplete="off">
           </div>
-          <div class="verification-actions">
-            <button type="button" id="resendOtpBtn" class="btn-otp-action" data-i18n="auth_otp_resend">إعادة إرسال الرمز / Resend</button>
-            <button type="button" id="cancelOtpBtn" class="btn-otp-action cancel" data-i18n="auth_otp_cancel">رجوع / Back</button>
+          <div class="auth-form-group" id="authEmailGroup">
+            <label for="authEmailInput" id="authEmailLabel" data-i18n="auth_lbl_email">Email or @username</label>
+            <input type="text" id="authEmailInput" class="auth-input" dir="ltr" autocomplete="username">
           </div>
-        </div>
+          <div class="auth-form-group" id="authPasswordGroup">
+            <label for="authPasswordInput" data-i18n="auth_lbl_pwd">Password</label>
+            <input type="password" id="authPasswordInput" class="auth-input" dir="ltr" autocomplete="current-password">
+          </div>
+          <div class="auth-form-group" id="authMajorGroup" style="display: none;">
+            <label for="authMajorInput" data-i18n="auth_lbl_major">Major (optional)</label>
+            <input type="text" id="authMajorInput" class="auth-input">
+          </div>
+          <div class="auth-form-group" id="authOwnerKeyGroup" style="display: none;">
+            <label for="authOwnerKeyInput" data-i18n="auth_lbl_owner_key">Site owner code</label>
+            <input type="password" id="authOwnerKeyInput" class="auth-input" autocomplete="off" spellcheck="false">
+          </div>
 
-        <button type="submit" id="authSubmitBtn" class="btn-primary" style="width: 100%;" data-i18n="auth_submit_login">تسجيل الدخول / Sign In</button>
-      </form>
+          <div class="verification-box" id="verificationStepBox" style="display: none;">
+            <div class="verification-title" id="verifyBoxTitle" data-i18n="auth_verify_title">Confirm your account</div>
+            <div class="verification-email-pill" id="verifyEmailTarget" dir="ltr" style="display: none;"></div>
+            <div class="otp-demo-wrapper" id="demoOtpWrapper" style="display: none;">
+              <span class="otp-demo-label" id="demoOtpLabel" data-i18n="auth_otp_demo_label">Demo mode code:</span>
+              <div class="verification-code-badge" id="generatedOtpDisplay" dir="ltr">------</div>
+            </div>
+            <div class="verification-hint" id="verifyBoxHint" data-i18n="auth_verify_hint">Enter the 6-digit code to activate your account:</div>
+            <input type="text" id="authOtpInput" class="auth-input otp-input" dir="ltr" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-labelledby="verifyBoxTitle">
+            <div class="verification-meta"><span class="verification-timer" id="verifyExpiryTimer"></span></div>
+            <div class="verification-actions">
+              <button type="button" id="resendOtpBtn" class="btn-otp-action" data-i18n="auth_otp_resend">Resend code</button>
+              <button type="button" id="cancelOtpBtn" class="btn-otp-action cancel" data-i18n="auth_otp_cancel">Back</button>
+            </div>
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="btn-primary" data-i18n="auth_submit_login">Sign in</button>
+        </form>
+      </div>
     </div>
   </div>
 
   <main class="container">
 
-    <!-- Multi-Page Navigation Bar -->
-    <div id="locations-hub" class="locations-nav-bar" role="navigation" aria-label="Portal Pages">
-      <button type="button" class="loc-tab-btn active" data-loc-btn="hub">
-        <span>🧭</span>
-        <span data-i18n="loc_btn_hub">Pages Directory</span>
-      </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="password-analyzer">
-        <span>🔑</span>
-        <span data-i18n="loc_btn_pwd">Password Page</span>
-      </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="checklists">
-        <span>📋</span>
-        <span data-i18n="loc_btn_chk">Checklists Pages</span>
-      </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="scams">
-        <span>📚</span>
-        <span data-i18n="loc_btn_scams">Tutorials Page</span>
-      </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="community">
-        <span>💬</span>
-        <span data-i18n="loc_btn_comm">Direct Chat (@username)</span>
-      </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="link-xray">
-        <span>🔍</span>
-        <span data-i18n="loc_btn_xray">Link & QR X-Ray</span>
-      </button>
-      <button type="button" class="loc-tab-btn" data-loc-btn="ai-assistant">
-        <span>🤖</span>
-        <span data-i18n="loc_btn_ai">Cybersecurity AI</span>
-      </button>
-    </div>
-
-    <!-- Global User Notification Banner: Owner Contact Request Status (One-time on approval) -->
-    <div id="globalOwnerRequestBanner" class="privacy-lock-banner" style="display: none; margin-bottom: 18px; border-width: 1px;">
-      <div id="globalOwnerRequestText" class="privacy-lock-text" style="font-weight: 600;"></div>
-      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <button type="button" id="globalOpenOwnerChatBtn" class="btn-primary" style="display: none; padding: 7px 14px; font-size: 0.84rem;">💬 فتح المحادثة</button>
-        <button type="button" id="dismissOwnerBannerBtn" class="btn-reset" style="display: none; padding: 7px 12px; font-size: 0.82rem;" title="Dismiss">✕</button>
+    <!-- Status of a request to message the site owner -->
+    <div id="globalOwnerRequestBanner" class="privacy-lock-banner" style="display: none;">
+      <div id="globalOwnerRequestText" class="privacy-lock-text"></div>
+      <div class="banner-actions">
+        <button type="button" id="globalOpenOwnerChatBtn" class="btn-primary btn-small" style="display: none;">Open chat</button>
+        <button type="button" id="dismissOwnerBannerBtn" class="btn-reset btn-small" style="display: none;" data-i18n="btn_dismiss">Dismiss</button>
       </div>
     </div>
 
-    <!-- Entry Area: Independent Pages Directory -->
-    <section id="portal-entry-locations" class="card">
+    <!-- Home -->
+    <section id="portal-entry-locations">
       <div class="section-header">
-        <h2 data-i18n="hub_title">🧭 Portal Pages Directory (Select a Page)</h2>
-        <p data-i18n="hub_desc">Each tool, checklist, tutorial, and communication module is organized on its own independent page.</p>
+        <h2 data-i18n="hub_title">What you can do here</h2>
       </div>
-
       <div class="locations-grid">
-        <div class="location-hub-card" data-open-loc="password-analyzer">
-          <div>
-            <div class="loc-card-icon">🔑</div>
-            <h3 data-i18n="hub_card1_t">1. Password & Entropy Page</h3>
-            <p data-i18n="hub_card1_d">Dedicated page for testing password strength, calculating entropy in bits, and receiving instant strengthening tips locally.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge">Page 1</span>
-          </div>
-        </div>
-
-        <div class="location-hub-card" data-open-loc="checklists">
-          <div>
-            <div class="loc-card-icon">📋</div>
-            <h3 data-i18n="hub_card2_t">2. Paginated Checklists (3 Pages)</h3>
-            <p data-i18n="hub_card2_d">Each protection checklist (Email, Smartphone/Wi-Fi, Social Media) is placed on its own separate sub-page with saved progress.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge" id="hubChecklistBadge">0% Done</span>
-          </div>
-        </div>
-
-        <div class="location-hub-card" data-open-loc="scams">
-          <div>
-            <div class="loc-card-icon">📚</div>
-            <h3 data-i18n="hub_card3_t">3. Tutorials & Phishing Explanations Page</h3>
-            <p data-i18n="hub_card3_d">Comprehensive educational explanations of phishing messages, fake links, public Wi-Fi risks, and two-factor authentication (2FA).</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge">8 Examples</span>
-          </div>
-        </div>
-
-        <div class="location-hub-card" data-open-loc="community">
-          <div>
-            <div class="loc-card-icon">💬</div>
-            <h3 data-i18n="hub_card5_t">4. Direct Account-to-Account Chat (@username)</h3>
-            <p data-i18n="hub_card5_d">Communicate directly from one person to another via @username saved in the database with complete privacy.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge badge-success">🔒 PostgreSQL</span>
-          </div>
-        </div>
-
-        <div class="location-hub-card" data-open-loc="link-xray">
-          <div>
-            <div class="loc-card-icon">🔍</div>
-            <h3 data-i18n="hub_card7_t">7. Link & QR Scam X-Ray</h3>
-            <p data-i18n="hub_card7_d">Inspect suspicious URLs & QR code images locally to catch Cyrillic homographs, Punycode, @ tricks & fake brands.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge badge-success">100% Local</span>
-          </div>
-        </div>
-
-        <div class="location-hub-card" data-open-loc="ai-assistant">
-          <div>
-            <div class="loc-card-icon">🤖</div>
-            <h3 data-i18n="hub_card6_t">6. Open Cybersecurity & Site AI Page</h3>
-            <p data-i18n="hub_card6_d">Ask freely about anything in cybersecurity, passwords, account protection, phishing, or how this website works.</p>
-          </div>
-          <div class="loc-card-footer">
-            <span data-i18n="hub_enter_btn">Open Page →</span>
-            <span class="entropy-badge">Open AI</span>
-          </div>
-        </div>
+        <a class="location-hub-card" href="#link-xray" data-open-loc="link-xray">
+          <svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>
+          <h3 data-i18n="hub_card7_t">Link and QR checker</h3>
+          <p data-i18n="hub_card7_d">Paste a link or upload a QR code to reveal lookalike letters, hidden addresses and fake brand names.</p>
+        </a>
+        <a class="location-hub-card" href="#password-analyzer" data-open-loc="password-analyzer">
+          <svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>
+          <h3 data-i18n="hub_card1_t">Password test</h3>
+          <p data-i18n="hub_card1_d">See how hard a password is to guess and what would make it stronger.</p>
+        </a>
+        <a class="location-hub-card" href="#checklists" data-open-loc="checklists">
+          <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+          <h3 data-i18n="hub_card2_t">Security checklists</h3>
+          <p data-i18n="hub_card2_d">Practical steps for your university email, your phone and your social accounts.</p>
+          <span class="hub-progress" id="hubChecklistBadge">0% done</span>
+        </a>
+        <a class="location-hub-card" href="#scams" data-open-loc="scams">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+          <h3 data-i18n="hub_card3_t">Phishing guide & quiz</h3>
+          <p data-i18n="hub_card3_d">How email phishing works, real vs. fake email comparison, 8 realistic examples and an interactive quiz.</p>
+        </a>
+        <a class="location-hub-card" href="#community" data-open-loc="community">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+          <h3 data-i18n="hub_card5_t">Messages</h3>
+          <p data-i18n="hub_card5_d">Write to another student directly using their @username.</p>
+        </a>
+        <a class="location-hub-card" href="#ai-assistant" data-open-loc="ai-assistant">
+          <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>
+          <h3 data-i18n="hub_card6_t">Security assistant</h3>
+          <p data-i18n="hub_card6_d">Ask a question about staying safe online, in Arabic or English.</p>
+        </a>
       </div>
     </section>
 
-    <!-- Active Page Back Bar -->
-    <div id="activeLocationBar" class="location-back-bar portal-section-hidden">
-      <button type="button" id="backToHubBtn" class="btn-back-hub">
-        <span>🏠</span>
-        <span data-i18n="btn_back_to_hub">Back to Pages Directory</span>
-      </button>
-      <span id="currentLocationLabel" style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted);"></span>
-    </div>
-
-    <!-- 1. Password Analyzer Section -->
-    <section id="password-analyzer" class="card">
+    <!-- Password test -->
+    <section id="password-analyzer" class="portal-section-hidden">
       <div class="section-header">
-        <h2 data-i18n="pwd_title">🔑 Password Strength & Entropy Analyzer</h2>
-        <p data-i18n="pwd_desc">Type a sample password to test its complexity and resistance against brute-force attacks without sending it to any external party.</p>
+        <h2 data-i18n="pwd_title">Password test</h2>
+        <p data-i18n="pwd_desc">Type a sample password to see how well it would resist guessing. It never leaves your browser.</p>
       </div>
-
       <div class="password-box">
-        <div class="input-group">
-          <input type="password" id="passwordInput" autocomplete="off" spellcheck="false" data-i18n-placeholder="pwd_placeholder" placeholder="Enter a password here to test...">
-          <button type="button" id="togglePasswordBtn" class="btn-toggle-vis">Show</button>
+        <div class="panel">
+          <div class="input-group">
+            <input type="password" id="passwordInput" dir="auto" autocomplete="off" spellcheck="false" data-i18n-placeholder="pwd_placeholder" placeholder="Enter a password to test" aria-label="Password to test">
+            <button type="button" id="togglePasswordBtn" class="btn-toggle-vis">Show</button>
+          </div>
+          <div class="meter-wrapper">
+            <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+            <div class="meter-status">
+              <span id="strengthLabel">Enter a password to start</span>
+              <span id="entropyValue" class="entropy-badge">0 bits</span>
+            </div>
+          </div>
+          <div class="save-stat">
+            <p data-i18n="pwd_save_note">You can save the score to your account. Only the length, strength and character types are stored, not the password.</p>
+            <button type="button" id="savePwdStatBtn" class="btn-reset btn-small" disabled data-i18n="pwd_save_btn">Save score</button>
+            <span id="pwdStatFeedback" role="status"></span>
+          </div>
         </div>
-
-        <div class="meter-wrapper">
-          <div class="meter-track">
-            <div id="meterFill" class="meter-fill"></div>
-          </div>
-          <div class="meter-status">
-            <span id="strengthLabel" style="font-weight: 600;">Enter a password to start analyzing</span>
-            <span id="entropyValue" class="entropy-badge">0 Bits</span>
-          </div>
-        </div>
-
-        <div class="tips-box">
-          <strong style="font-size: 0.95rem; color: var(--primary-color);" data-i18n="pwd_tips_header">💡 Instant Guidelines & Tips to Improve Your Password:</strong>
-          <ul id="passwordTips" style="margin-top: 8px;">
-            <li>Enter a password of at least 12 characters with a mix of symbols, numbers, and upper/lowercase letters.</li>
-          </ul>
-          <div style="margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <button type="button" id="savePwdStatBtn" class="btn-reset" disabled>📊 Save Anonymized Score (No Password Sent)</button>
-            <span id="pwdStatFeedback" style="font-size: 0.84rem; font-weight: 600;"></span>
-          </div>
+        <div class="panel tips-box">
+          <h3 data-i18n="pwd_tips_header">How to improve it</h3>
+          <ul id="passwordTips"></ul>
         </div>
       </div>
     </section>
 
-    <!-- 2. Interactive Digital Protection Checklists -->
-    <section id="checklists" class="card">
+    <!-- Checklists -->
+    <section id="checklists" class="portal-section-hidden">
       <div class="section-header">
-        <h2 data-i18n="chk_title">📋 Student Security Checklists & Tracker</h2>
-        <p data-i18n="chk_desc">Practical steps categorized by usage environment; check the tasks you have completed to track your account security score.</p>
+        <h2 data-i18n="chk_title">Security checklists</h2>
+        <p data-i18n="chk_desc">Tick off each step as you complete it. Your progress is saved to your account.</p>
       </div>
 
-      <!-- Progress Percentage Card -->
-      <div class="progress-card">
+      <div class="panel progress-card">
         <div class="progress-info">
           <div class="progress-header-info">
-            <span data-i18n="chk_progress_label">Digital Protection Completion Level:</span>
+            <span data-i18n="chk_progress_label">Your progress</span>
             <span id="progressPercent">0%</span>
           </div>
-          <div class="main-progress-bar">
-            <div id="progressFill" class="main-progress-fill"></div>
-          </div>
+          <div class="main-progress-bar"><div id="progressFill" class="main-progress-fill"></div></div>
         </div>
-        <button id="resetChecklistBtn" class="btn-reset" data-i18n="chk_reset_btn">Reset Progress</button>
+        <button type="button" id="resetChecklistBtn" class="btn-reset btn-small" data-i18n="chk_reset_btn">Reset</button>
       </div>
 
-      <!-- Checklist Sub-Pages Navigation (Each Checklist on its Own Separate Page) -->
       <div class="checklist-pages-tabs" id="checklistPageTabs">
-        <button type="button" class="chk-page-tab active" data-chk-page="1">
-          <span>📄 1</span>
-          <span data-i18n="chk_tab_p1">Page 1: Email & Account Security</span>
-        </button>
-        <button type="button" class="chk-page-tab" data-chk-page="2">
-          <span>📄 2</span>
-          <span data-i18n="chk_tab_p2">Page 2: Smartphone & Wi-Fi</span>
-        </button>
-        <button type="button" class="chk-page-tab" data-chk-page="3">
-          <span>📄 3</span>
-          <span data-i18n="chk_tab_p3">Page 3: Social Media Privacy</span>
-        </button>
+        <button type="button" class="chk-page-tab active" data-chk-page="1" data-i18n="chk_tab_p1">Email and accounts</button>
+        <button type="button" class="chk-page-tab" data-chk-page="2" data-i18n="chk_tab_p2">Phone and Wi-Fi</button>
+        <button type="button" class="chk-page-tab" data-chk-page="3" data-i18n="chk_tab_p3">Social media</button>
       </div>
 
-      <!-- Three Checklist Categories as Separate Pages -->
       <div class="checklist-category chk-page-panel" id="chkPage1" data-chk-panel="1">
-        <h3 class="category-title" data-i18n="chk_cat1_title">1. University Email & Academic Student Portal Security</h3>
-        
+        <h3 class="category-title" data-i18n="chk_cat1_title">University email and student portal</h3>
+
         <label class="checklist-item" for="chk_uni_1">
           <input type="checkbox" id="chk_uni_1">
           <div class="checklist-text">
-            <h4 data-i18n="chk_uni_1_t">Enable Two-Factor Authentication (2FA / MFA) on University Email</h4>
+            <h4 data-i18n="chk_uni_1_t">Turn on two-factor authentication (2FA) for your university email</h4>
             <p data-i18n="chk_uni_1_d">Link your login to an authenticator app or phone number to prevent account compromise even if your password is leaked.</p>
           </div>
         </label>
@@ -387,7 +311,7 @@
         <label class="checklist-item" for="chk_uni_2">
           <input type="checkbox" id="chk_uni_2">
           <div class="checklist-text">
-            <h4 data-i18n="chk_uni_2_t">Use a Unique Password Different from Personal Accounts</h4>
+            <h4 data-i18n="chk_uni_2_t">Use a password you don’t use anywhere else</h4>
             <p data-i18n="chk_uni_2_d">Never reuse your university email password on Facebook, Instagram, or entertainment websites.</p>
           </div>
         </label>
@@ -395,7 +319,7 @@
         <label class="checklist-item" for="chk_uni_3">
           <input type="checkbox" id="chk_uni_3">
           <div class="checklist-text">
-            <h4 data-i18n="chk_uni_3_t">Log Out from Campus Computer Labs and Shared Devices</h4>
+            <h4 data-i18n="chk_uni_3_t">Sign out of campus lab computers and shared devices</h4>
             <p data-i18n="chk_uni_3_d">Always make sure to sign out and never save credentials in public browsers inside university facilities.</p>
           </div>
         </label>
@@ -403,19 +327,19 @@
         <label class="checklist-item" for="chk_uni_4">
           <input type="checkbox" id="chk_uni_4">
           <div class="checklist-text">
-            <h4 data-i18n="chk_uni_4_t">Verify the Official Academic Portal URL Before Logging In</h4>
+            <h4 data-i18n="chk_uni_4_t">Check the student portal address before you sign in</h4>
             <p data-i18n="chk_uni_4_d">Bookmark the official university link and verify the .edu.jo domain to avoid cloned phishing pages.</p>
           </div>
         </label>
       </div>
 
       <div class="checklist-category chk-page-panel portal-section-hidden" id="chkPage2" data-chk-panel="2">
-        <h3 class="category-title" data-i18n="chk_cat2_title">2. Smartphone Security & Network Connectivity</h3>
-        
+        <h3 class="category-title" data-i18n="chk_cat2_title">Smartphone and network security</h3>
+
         <label class="checklist-item" for="chk_phone_1">
           <input type="checkbox" id="chk_phone_1">
           <div class="checklist-text">
-            <h4 data-i18n="chk_phone_1_t">Lock Your Smartphone with Biometrics (Fingerprint/Face) or a Strong PIN</h4>
+            <h4 data-i18n="chk_phone_1_t">Lock your phone with a fingerprint, face or strong PIN</h4>
             <p data-i18n="chk_phone_1_d">Prevent unauthorized access to your data and messages in case your device is lost or stolen on campus.</p>
           </div>
         </label>
@@ -423,7 +347,7 @@
         <label class="checklist-item" for="chk_phone_2">
           <input type="checkbox" id="chk_phone_2">
           <div class="checklist-text">
-            <h4 data-i18n="chk_phone_2_t">Update Operating System and Apps Regularly</h4>
+            <h4 data-i18n="chk_phone_2_t">Keep your phone and apps up to date</h4>
             <p data-i18n="chk_phone_2_d">Install official security updates to patch software vulnerabilities on Android or iOS.</p>
           </div>
         </label>
@@ -431,7 +355,7 @@
         <label class="checklist-item" for="chk_phone_3">
           <input type="checkbox" id="chk_phone_3">
           <div class="checklist-text">
-            <h4 data-i18n="chk_phone_3_t">Disable Auto-Connect to Public Wi-Fi Networks</h4>
+            <h4 data-i18n="chk_phone_3_t">Turn off auto-connect for public Wi-Fi</h4>
             <p data-i18n="chk_phone_3_d">Turn off automatic Wi-Fi connections to avoid falling into rogue or unencrypted hotspots in public places.</p>
           </div>
         </label>
@@ -439,19 +363,19 @@
         <label class="checklist-item" for="chk_phone_4">
           <input type="checkbox" id="chk_phone_4">
           <div class="checklist-text">
-            <h4 data-i18n="chk_phone_4_t">Review App Permissions and Revoke Unnecessary Access</h4>
+            <h4 data-i18n="chk_phone_4_t">Review app permissions and remove what isn’t needed</h4>
             <p data-i18n="chk_phone_4_d">Prevent regular apps from having unjustified access to your camera, microphone, and location history.</p>
           </div>
         </label>
       </div>
 
       <div class="checklist-category chk-page-panel portal-section-hidden" id="chkPage3" data-chk-panel="3">
-        <h3 class="category-title" data-i18n="chk_cat3_title">3. Social Media Privacy & Account Protection</h3>
-        
+        <h3 class="category-title" data-i18n="chk_cat3_title">Social media privacy</h3>
+
         <label class="checklist-item" for="chk_soc_1">
           <input type="checkbox" id="chk_soc_1">
           <div class="checklist-text">
-            <h4 data-i18n="chk_soc_1_t">Never Share Verification Codes (OTP) or Screenshots with Anyone</h4>
+            <h4 data-i18n="chk_soc_1_t">Never share verification codes or screenshots of them</h4>
             <p data-i18n="chk_soc_1_d">Codes received via SMS or email are strictly confidential and must never be shared under the pretext of contests or voting.</p>
           </div>
         </label>
@@ -459,7 +383,7 @@
         <label class="checklist-item" for="chk_soc_2">
           <input type="checkbox" id="chk_soc_2">
           <div class="checklist-text">
-            <h4 data-i18n="chk_soc_2_t">Restrict Public Visibility of Posts and Friends List</h4>
+            <h4 data-i18n="chk_soc_2_t">Limit who can see your posts and friends list</h4>
             <p data-i18n="chk_soc_2_d">Limit access to your personal information to close acquaintances to reduce social engineering risks.</p>
           </div>
         </label>
@@ -467,137 +391,116 @@
         <label class="checklist-item" for="chk_soc_3">
           <input type="checkbox" id="chk_soc_3">
           <div class="checklist-text">
-            <h4 data-i18n="chk_soc_3_t">Review Active Sessions and Logged-in Devices Periodically</h4>
+            <h4 data-i18n="chk_soc_3_t">Review active sessions and signed-in devices regularly</h4>
             <p data-i18n="chk_soc_3_d">Check security settings in WhatsApp, Facebook, and Instagram, and terminate any unrecognized or old active sessions.</p>
           </div>
         </label>
       </div>
 
-      <!-- Pagination Controls for Checklists -->
       <div class="checklist-pagination-bar">
-        <button type="button" id="prevChkPageBtn" class="btn-reset" disabled data-i18n="chk_prev_page">← Previous List Page</button>
-        <span id="chkPageIndicator" class="chk-page-indicator">Page 1 of 3</span>
-        <button type="button" id="nextChkPageBtn" class="btn-primary" style="padding: 8px 18px; font-size: 0.9rem;" data-i18n="chk_next_page">Next List Page →</button>
+        <button type="button" id="prevChkPageBtn" class="btn-reset" disabled data-i18n="chk_prev_page">Previous</button>
+        <span id="chkPageIndicator" class="chk-page-indicator">1 of 3</span>
+        <button type="button" id="nextChkPageBtn" class="btn-primary" data-i18n="chk_next_page">Next</button>
       </div>
     </section>
 
-    <!-- 3. Phishing-Only Tutorials & Email Detection Hub -->
-    <section id="scams" class="card">
+    <!-- Phishing guide (100% phishing-focused + examples + interactive mini-quiz) -->
+    <section id="scams" class="portal-section-hidden">
       <div class="section-header">
-        <h2 data-i18n="scam_title">🎣 Phishing Guide: How Email Phishing Works & Examples</h2>
-        <p data-i18n="scam_desc">Dedicated 100% to phishing: understand how email phishing works, compare real vs. fake emails, and explore realistic examples.</p>
+        <h2 data-i18n="scam_title">Phishing guide & email detection</h2>
+        <p data-i18n="scam_desc">Dedicated 100% to phishing: how email phishing works, how to tell real vs. fake emails, 8 realistic examples and an interactive quiz.</p>
       </div>
 
-      <!-- A. 5-Stage Email Phishing Attack Lifecycle -->
       <div id="phishingLifecycleBox" class="ph-block"></div>
-
-      <!-- B. Real vs. Phishing Email Comparison & 7-Point Table -->
       <div id="phishingCompareBox" class="ph-block"></div>
 
-      <!-- C. Searchable Realistic Phishing Examples -->
-      <div class="ph-block-head" style="margin-top: 22px;">
-        <h3 data-i18n="scam_examples_heading">📚 Real-World Phishing Examples</h3>
+      <div class="ph-block-head">
+        <h3 data-i18n="scam_examples_heading">Real-world phishing examples</h3>
       </div>
-
-      <!-- Search Bar and Phishing-Only Category Filter Buttons -->
       <div class="filter-search-bar">
-        <input type="text" id="searchInput" class="search-input" data-i18n-placeholder="scam_search_ph" placeholder="Search phishing examples (e.g., scholarship, rnicrosoft, OTP, pdf.exe)...">
+        <div class="search-field">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="searchInput" class="search-input" data-i18n-placeholder="scam_search_ph" placeholder="Search phishing examples (e.g., scholarship, rnicrosoft, OTP, pdf.exe)" aria-label="Search phishing examples">
+        </div>
         <div class="filter-buttons">
           <button type="button" class="btn-filter active" data-category="all" data-i18n="filter_all">All</button>
-          <button type="button" class="btn-filter" data-category="university_email" data-i18n="filter_email">University Email</button>
+          <button type="button" class="btn-filter" data-category="university_email" data-i18n="filter_email">University email</button>
           <button type="button" class="btn-filter" data-category="scholarships" data-i18n="filter_scholarships">Scholarships</button>
-          <button type="button" class="btn-filter" data-category="brand" data-i18n="filter_brand">Brands & Couriers</button>
-          <button type="button" class="btn-filter" data-category="spear" data-i18n="filter_spear">Spear & Attachments</button>
+          <button type="button" class="btn-filter" data-category="brand" data-i18n="filter_brand">Brands & couriers</button>
+          <button type="button" class="btn-filter" data-category="spear" data-i18n="filter_spear">Spear & attachments</button>
         </div>
       </div>
+      <div id="scamGrid" class="scam-grid"></div>
 
-      <!-- Cards Grid -->
-      <div id="scamGrid" class="scam-grid">
-        <!-- Dynamically loaded via JavaScript -->
-      </div>
-
-      <!-- D. Interactive Phishing Mini-Quiz (inside Phishing Tutorials) -->
-      <div id="phishingQuizBox" class="ph-block" style="margin-top: 28px;"></div>
+      <div id="phishingQuizBox" class="ph-block" style="margin-top: 32px;"></div>
     </section>
 
-    <!-- 4. Peer-to-Peer (@username) Communication & Central Database Page -->
-    <section id="community" class="card">
+    <!-- Messages -->
+    <section id="community" class="portal-section-hidden">
       <div class="section-header">
-        <h2 data-i18n="comm_title">💬 Account-to-Account Direct Communication (@username)</h2>
-        <p data-i18n="comm_desc">Connect directly with another person on the site by entering their @username. All accounts and conversations are stored securely in the database.</p>
+        <h2 data-i18n="comm_title">Messages</h2>
+        <p id="commPrivacyBannerText" data-i18n="comm_privacy_notice">Enter a member’s @username to start a chat. Messages are stored on the server and the site owner can read them, so don’t share passwords or codes here.</p>
       </div>
 
-      <div class="privacy-lock-banner">
-        <div class="privacy-lock-text" id="commPrivacyBannerText" data-i18n="comm_privacy_notice">
-          🔒 Private Messaging: Enter any member's @username to chat directly right away with no approval needed. (Only contacting the Site Owner requires a request and approval).
-        </div>
-      </div>
-
-      <!-- Database Engine Status Indicator -->
       <div class="db-status-bar">
-        <span id="dbEngineStatusLabel">🗄️ Database Mode: Detecting...</span>
-        <button type="button" id="refreshDbBtn" class="btn-reset" style="padding: 4px 10px; font-size: 0.78rem;" data-i18n="btn_refresh_db">🔄 Sync / Refresh Messages</button>
+        <span id="dbEngineStatusLabel">Connecting…</span>
+        <button type="button" id="refreshDbBtn" class="btn-reset btn-small"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="btn_refresh_db">Refresh</span></button>
       </div>
 
-      <!-- A. Regular Member View -->
+      <!-- Member view -->
       <div id="memberPrivateChatView">
         <form id="startP2PChatForm" class="p2p-connect-bar">
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--heading-color);" data-i18n="p2p_my_username_lbl">Your Username:</div>
-          <span id="currentMyUsernameBadge" class="entropy-badge" style="font-weight: 700; color: var(--primary-color); font-size: 0.9rem;">@user</span>
-          <input type="text" id="targetPeerUsernameInput" dir="ltr" data-i18n-placeholder="p2p_target_ph" placeholder="Enter recipient @username to start chatting..." required>
-          <button type="submit" class="btn-primary" style="padding: 10px 18px; font-size: 0.9rem;" data-i18n="p2p_start_btn">💬 Connect by @username</button>
-          <button type="button" id="quickRequestOwnerBtn" class="btn-reset" style="display: none; padding: 10px 14px; font-size: 0.86rem;">📩 طلب التواصل مع المالك</button>
+          <input type="text" id="targetPeerUsernameInput" dir="auto" data-i18n-placeholder="p2p_target_ph" placeholder="@username" aria-label="@username" required>
+          <button type="submit" class="btn-primary" data-i18n="p2p_start_btn">Start chat</button>
+          <button type="button" id="quickRequestOwnerBtn" class="btn-reset" style="display: none;">Message the site owner</button>
+          <div class="my-handle"><span data-i18n="p2p_my_username_lbl">You are</span><span id="currentMyUsernameBadge" class="entropy-badge" dir="ltr">@user</span></div>
         </form>
-        <div id="p2pLookupFeedback" style="font-size: 0.85rem; margin-bottom: 12px; display: none;"></div>
+        <div id="p2pLookupFeedback" role="status" style="display: none;"></div>
 
-        <!-- Owner Contact Request Gate Form (shown only when trying to contact Owner) -->
-        <form id="ownerContactRequestForm" class="p2p-connect-bar" style="display: none; border-color: var(--primary-color);">
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--primary-color); width: 100%;" id="ownerReqFormTitle">
-            📩 طلب التواصل مع المالك | Request to Contact Site Owner
-          </div>
-          <input type="text" id="ownerReqReasonInput" maxlength="500" placeholder="اكتب سبب التواصل مع المالك باختصار (5 أحرف على الأقل)..." required>
-          <button type="submit" class="btn-primary" style="padding: 10px 18px; font-size: 0.9rem;" id="ownerReqSubmitBtn">📩 إرسال طلب التواصل</button>
+        <form id="ownerContactRequestForm" class="panel p2p-connect-bar" style="display: none;">
+          <div class="form-title" id="ownerReqFormTitle" data-i18n="owner_req_title">Ask to message the site owner</div>
+          <input type="text" id="ownerReqReasonInput" maxlength="500" data-i18n-placeholder="owner_req_ph" placeholder="Why do you want to get in touch?" required>
+          <button type="submit" class="btn-primary" id="ownerReqSubmitBtn" data-i18n="owner_req_send">Send request</button>
         </form>
 
         <div class="owner-dashboard-grid">
           <aside class="owner-users-sidebar">
-            <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;" data-i18n="p2p_my_threads_title">📂 Conversations Archive</div>
-            <div id="memberThreadsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            <div class="sidebar-title" data-i18n="p2p_my_threads_title">Conversations</div>
+            <div id="memberThreadsList"></div>
           </aside>
-
           <div class="community-chat-area">
             <div class="chat-room-header">
-              <div>
-                <strong id="memberChatHeaderTitle" style="color: var(--heading-color); font-size: 1rem;">💬 Direct Chat</strong>
-                <div id="memberChatHeaderSub" style="font-size: 0.8rem; color: var(--text-muted);">Direct private conversation</div>
-              </div>
-              <button type="button" id="shareProgressToChatBtn" class="btn-reset" data-i18n="comm_share_progress_btn">📊 Share My Checklist Score</button>
+              <strong id="memberChatHeaderTitle">Messages</strong>
+              <button type="button" id="shareProgressToChatBtn" class="btn-reset btn-small" data-i18n="comm_share_progress_btn">Share my checklist score</button>
             </div>
-
             <div id="memberMessagesBox" class="chat-messages-box"></div>
-
             <form id="memberChatForm" class="chat-input-row">
-              <input type="text" id="memberMsgInput" data-i18n-placeholder="comm_input_ph" placeholder="Write your message to this user..." required>
-              <button type="submit" class="btn-primary" style="padding: 10px 20px;" data-i18n="comm_send_btn">Send</button>
+              <input type="text" id="memberMsgInput" data-i18n-placeholder="comm_input_ph" placeholder="Write a message" aria-label="Message" required>
+              <button type="submit" class="btn-primary" data-i18n="comm_send_btn">Send</button>
             </form>
           </div>
         </div>
       </div>
 
-      <!-- B. Site Owner Exclusive View -->
+      <!-- Owner view -->
       <div id="ownerAdminDashboardView" style="display: none;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-          <h3 style="font-size: 1.15rem; color: var(--primary-color);" data-i18n="owner_db_title">🗄️ Registered Accounts Database (Visible Only to Site Owner)</h3>
-          <button type="button" id="exportDbJsonBtn" class="btn-reset" style="font-size: 0.82rem;" data-i18n="btn_export_db">⬇️ Export Full Database (JSON)</button>
+        <div id="ownerContactRequestsSection" style="display: none;">
+          <div class="sub-heading"><h3 id="ownerRequestsHeading" data-i18n="owner_requests_title">Requests waiting for you</h3></div>
+          <div id="ownerContactRequestsList"></div>
+        </div>
+
+        <div class="sub-heading">
+          <h3 data-i18n="owner_db_title">Registered accounts</h3>
+          <button type="button" id="exportDbJsonBtn" class="btn-reset btn-small"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="btn_export_db">Export as JSON</span></button>
         </div>
         <div class="db-table-wrapper">
           <table class="db-users-table">
             <thead>
               <tr>
-                <th data-i18n="db_col_username">@Username</th>
+                <th data-i18n="db_col_username">Username</th>
                 <th data-i18n="db_col_name">Name</th>
                 <th data-i18n="db_col_email">Email</th>
-                <th data-i18n="db_col_date">Registered At</th>
+                <th data-i18n="db_col_date">Registered</th>
                 <th data-i18n="db_col_actions">Actions</th>
               </tr>
             </thead>
@@ -605,135 +508,95 @@
           </table>
         </div>
 
-        <!-- Hidden automatically when there are no Pending requests -->
-        <div id="ownerContactRequestsSection" style="display: none; margin-bottom: 22px;">
-          <h3 style="font-size: 1.15rem; color: var(--warning-color); margin-bottom: 10px;" id="ownerRequestsHeading">📩 طلبات التواصل الواردة (بانتظار موافقتك)</h3>
-          <div id="ownerContactRequestsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
-        </div>
-
-        <h3 style="font-size: 1.15rem; color: var(--primary-color); margin-bottom: 10px;" data-i18n="owner_inbox_title">📨 All Site Conversations Monitor (Visible Only to Owner)</h3>
+        <div class="sub-heading"><h3 data-i18n="owner_inbox_title">All conversations</h3></div>
         <div class="owner-dashboard-grid">
           <aside class="owner-users-sidebar" id="ownerThreadsSidebar"></aside>
-
           <div class="community-chat-area">
-            <div class="chat-room-header">
-              <div>
-                <strong id="ownerSelectedMemberTitle" style="color: var(--heading-color); font-size: 1rem;">Select a conversation</strong>
-                <div id="ownerSelectedMemberSub" style="font-size: 0.8rem; color: var(--text-muted);">Owner Exclusive Monitor</div>
-              </div>
-            </div>
-
+            <div class="chat-room-header"><strong id="ownerSelectedMemberTitle">Select a conversation</strong></div>
             <div id="ownerMessagesBox" class="chat-messages-box"></div>
-
             <form id="ownerReplyForm" class="chat-input-row">
-              <input type="text" id="ownerReplyInput" data-i18n-placeholder="owner_reply_ph" placeholder="Send a message/reply into this conversation as Site Owner..." required>
-              <button type="submit" class="btn-primary" style="padding: 10px 20px;" data-i18n="owner_send_reply_btn">Send as Owner</button>
+              <input type="text" id="ownerReplyInput" data-i18n-placeholder="owner_reply_ph" placeholder="Reply as site owner" aria-label="Reply" required>
+              <button type="submit" class="btn-primary" data-i18n="owner_send_reply_btn">Send as owner</button>
             </form>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6. Open Cybersecurity & Website AI Assistant Page -->
-    <section id="ai-assistant" class="card">
+    <!-- Assistant -->
+    <section id="ai-assistant" class="portal-section-hidden">
       <div class="section-header">
-        <h2 data-i18n="ai_title">🤖 Smart Cybersecurity & Website AI Assistant</h2>
-        <p data-i18n="ai_desc">Ask freely in your own words about anything related to cybersecurity, creating strong passwords, protecting your accounts, spotting phishing, or using any page on this website.</p>
+        <h2 data-i18n="ai_title">Security assistant</h2>
+        <p data-i18n="ai_desc">Ask about passwords, phishing, account protection or how to use this site.</p>
       </div>
-
       <div class="ai-assistant-box">
-        <div class="ai-scope-banner">
-          <span data-i18n="ai_scope_note">💡 Open Conversational AI: Type any question about cybersecurity, passwords, digital safety, or how the site works, and get a complete interactive explanation.</span>
-          <button type="button" id="clearAiChatBtn" class="btn-reset" style="padding: 4px 10px; font-size: 0.78rem;" data-i18n="ai_clear_btn">Clear Chat</button>
-        </div>
-
-        <div id="portalAiChatLog" class="ai-chat-log"></div>
-
-        <form id="portalAiForm" class="chat-input-row" style="border-radius: 10px; border: 1px solid var(--border-color);">
-          <input type="text" id="portalAiInput" data-i18n-placeholder="ai_input_ph" placeholder="Type any question (e.g., How can you help me with cybersecurity? How do I make a strong password?)..." required>
-          <button type="submit" class="btn-primary" style="padding: 10px 22px;" data-i18n="ai_ask_btn">Send</button>
+        <div id="portalAiChatLog" class="ai-chat-log" aria-live="polite"></div>
+        <form id="portalAiForm" class="chat-input-row">
+          <input type="text" id="portalAiInput" data-i18n-placeholder="ai_input_ph" placeholder="Ask a question" aria-label="Question" required>
+          <button type="button" id="clearAiChatBtn" class="btn-reset" data-i18n="ai_clear_btn">Clear</button>
+          <button type="submit" class="btn-primary" data-i18n="ai_ask_btn">Send</button>
         </form>
       </div>
     </section>
 
-    <!-- Location 7: Link & QR Scam X-Ray (100% Client-Side Zero-Knowledge) -->
-    <section id="link-xray" class="card portal-section-hidden">
+    <!-- Link checker (runs entirely in the browser) -->
+    <section id="link-xray" class="portal-section-hidden">
       <div class="section-header">
-        <h2 id="linkXrayTitle">🔍 Link & QR Scam X-Ray</h2>
-        <p id="linkXrayDesc">Inspect any link or QR image before opening it — detects Cyrillic homographs, Punycode, @ deception, hidden chars & brand spoofing. 100% local in your browser with zero uploads or storage!</p>
-        <div class="privacy-badge" id="linkXrayPrivacyBadge" style="margin-top: 10px;">🔒 100% Private: No URL or QR image leaves your browser or is saved</div>
+        <h2 id="linkXrayTitle">Link and QR checker</h2>
+        <p id="linkXrayDesc"></p>
+        <p class="privacy-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span id="linkXrayPrivacyBadge"></span></p>
       </div>
 
-      <div id="linkXrayPresets" class="ai-chip-row" style="margin-bottom: 12px;">
-        <button type="button" class="btn-filter" data-lx-preset="typo">🧪 Demo: g00gle-login.con</button>
-        <button type="button" class="btn-filter" data-lx-preset="visual">🧪 Demo: rnicrosoft.com</button>
-        <button type="button" class="btn-filter" data-lx-preset="homograph">🧪 Demo: Homograph</button>
-        <button type="button" class="btn-filter" data-lx-preset="atsign">🧪 Demo: @ + .pdf.exe</button>
-        <button type="button" class="btn-filter" data-lx-preset="broken">🧪 Demo: Broken URL</button>
-        <button type="button" class="btn-filter" data-lx-preset="official">🧪 Demo: Official .edu.jo</button>
+      <div class="panel lx-form">
+        <form id="linkXrayForm" class="p2p-connect-bar">
+          <input type="text" id="linkXrayInput" dir="ltr" autocomplete="off" spellcheck="false" aria-label="Link" required>
+          <button type="submit" id="linkXraySubmitBtn" class="btn-primary">Check link</button>
+          <button type="button" id="linkXrayClearBtn" class="btn-reset">Clear</button>
+        </form>
+        <label id="qrDropZone" class="lx-qr-drop" for="qrFileInput">
+          <input type="file" id="qrFileInput" accept="image/*">
+          <svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span id="qrUploadLabel"></span>
+        </label>
+        <div id="qrDecodeStatus" class="lx-qr-status" role="status" style="display: none;"></div>
+        <div class="lx-examples">
+          <span data-i18n="lx_examples">Or try an example:</span>
+          <div id="linkXrayPresets" class="ai-chip-row">
+            <button type="button" class="btn-filter" data-lx-preset="visual"></button>
+            <button type="button" class="btn-filter" data-lx-preset="typo"></button>
+            <button type="button" class="btn-filter" data-lx-preset="homograph"></button>
+            <button type="button" class="btn-filter" data-lx-preset="atsign"></button>
+            <button type="button" class="btn-filter" data-lx-preset="broken"></button>
+            <button type="button" class="btn-filter" data-lx-preset="official"></button>
+          </div>
+        </div>
       </div>
 
-      <form id="linkXrayForm" class="p2p-connect-bar" style="margin-bottom: 14px;">
-        <input type="text" id="linkXrayInput" dir="ltr" placeholder="Paste a suspicious URL here (e.g. https://...)" autocomplete="off" spellcheck="false" required>
-        <button type="submit" id="linkXraySubmitBtn" class="btn-primary" style="padding: 10px 20px;">🔬 Analyze Link</button>
-        <button type="button" id="linkXrayClearBtn" class="btn-reset" style="padding: 10px 14px;">Clear</button>
-      </form>
-
-      <label id="qrDropZone" class="lx-qr-drop" for="qrFileInput">
-        <input type="file" id="qrFileInput" accept="image/*" style="display: none;">
-        <span id="qrUploadLabel">📷 Or upload a QR code image to inspect safely before scanning</span>
-      </label>
-      <div id="qrDecodeStatus" class="lx-qr-status" style="display: none;"></div>
-
-      <div id="linkXrayResult" style="display: none; margin-top: 16px;"></div>
+      <div id="linkXrayResult" aria-live="polite" style="display: none;"></div>
     </section>
 
   </main>
 
-  <!-- Floating In-Site AI Assistant Popup Drawer -->
+  <!-- Quick assistant -->
   <div id="floatingAiPopup" class="floating-ai-popup hidden">
     <div class="floating-ai-header">
-      <span data-i18n="floating_ai_title">🤖 Smart Cybersecurity & Site AI</span>
-      <button type="button" id="closeFloatingAiBtn" class="floating-ai-close" title="Close">✕</button>
+      <span data-i18n="floating_ai_title">Security assistant</span>
+      <button type="button" id="closeFloatingAiBtn" class="floating-ai-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <div id="floatingAiBody" class="floating-ai-body"></div>
-    <form id="floatingAiForm" class="chat-input-row" style="padding: 10px;">
-      <input type="text" id="floatingAiInput" data-i18n-placeholder="ai_input_ph" placeholder="Ask anything about cybersecurity or the site..." required style="min-width: 140px; padding: 8px 12px; font-size: 0.86rem;">
-      <button type="submit" class="btn-primary" style="padding: 8px 14px; font-size: 0.86rem;" data-i18n="comm_send_btn">Send</button>
+    <div id="floatingAiBody" class="floating-ai-body" aria-live="polite"></div>
+    <form id="floatingAiForm" class="chat-input-row">
+      <input type="text" id="floatingAiInput" data-i18n-placeholder="ai_input_ph" placeholder="Ask a question" aria-label="Question" required>
+      <button type="submit" class="btn-primary" data-i18n="comm_send_btn">Send</button>
     </form>
   </div>
+  <button type="button" id="floatingAiBtn" class="floating-ai-btn"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="floating_ai_label">Ask a question</span></button>
 
-  <!-- Floating Quick-Access Button -->
-  <button type="button" id="floatingAiBtn" class="floating-ai-btn" title="Open Smart AI Assistant">
-    <span>🤖</span>
-    <span data-i18n="floating_ai_label">Smart AI</span>
-  </button>
-
-  <!-- Page Footer & Project Documentation -->
   <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4 data-i18n="footer_proj_title">Graduation Project: Cybersecurity Awareness Portal</h4>
-          <p data-i18n="footer_proj_sub">Cybersecurity Awareness & Digital Protection Checklist Portal for University Students</p>
-          <p data-i18n="footer_proj_desc">A hybrid zero-knowledge web portal combining client-side privacy tools with a secured ASP.NET Core 8 & PostgreSQL backend.</p>
-        </div>
-        <div class="footer-section">
-          <h4 data-i18n="footer_team_title">Portal Pages</h4>
-          <p data-i18n="footer_student_1">• Password Strength & Entropy Lab</p>
-          <p data-i18n="footer_student_2">• Paginated Security Checklists</p>
-          <p data-i18n="footer_student_3">• Phishing Tutorials & Link/QR X-Ray</p>
-        </div>
-        <div class="footer-section">
-          <h4 data-i18n="footer_sup_title">Database & Privacy Architecture</h4>
-          <p data-i18n="footer_sup_name">Central Username (@username) Database</p>
-          <p data-i18n="footer_dept">Private Account-to-Account Messaging</p>
-          <p data-i18n="footer_year">Open Cybersecurity AI Assistant</p>
-        </div>
+    <div class="container footer-content">
+      <div>
+        <strong data-i18n="nav_logo">Cybersecurity Awareness Portal</strong>
+        <span data-i18n="footer_proj_title">Computer science graduation project</span>
       </div>
-      <div class="footer-bottom" data-i18n="footer_bottom">
-        Built with HTML5, CSS3, Vanilla JavaScript, ASP.NET Core 8 Clean Architecture, SignalR & Supabase PostgreSQL (RLS).
-      </div>
+      <p data-i18n="footer_proj_desc">For learning and awareness. It does not replace your university’s IT support.</p>
     </div>
   </footer>
 
@@ -747,18 +610,18 @@
         : 'https://cyberportal-api.onrender.com/api/v1';
     })();
   </script>
-  <script src="i18n-data.js?v=20261230b"></script>
-  <script src="theme-lang.js"></script>
+  <script src="i18n-data.js?v=20261230d"></script>
+  <script src="theme-lang.js?v=20261230d"></script>
   <script src="api-client.js?v=20261223j"></script>
   <script src="password-analyzer.js?v=20261222"></script>
   <script src="checklists.js?v=20261222"></script>
-  <script src="scams-hub.js?v=20261230c"></script>
-  <script src="navigation.js?v=20261223g"></script>
+  <script src="scams-hub.js?v=20261230d"></script>
+  <script src="navigation.js?v=20261230d"></script>
   <script src="database.js"></script>
   <script src="auth.js?v=20261223j"></script>
   <script src="chat-p2p.js?v=20261223b"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="link-xray.js?v=20261230b"></script>
+  <script src="link-xray.js?v=20261230d"></script>
   <script src="ai-assistant.js?v=20261223d"></script>
   <script src="security-intro.js?v=20261223j"></script>
   <script src="main.js?v=20261223g"></script>

@@ -1,9 +1,9 @@
 (function () {
   try {
-    var savedTheme = localStorage.getItem('portal_theme');
-    var themeToApply = 'dark'; // Default to cohesive black/dark theme on first entry
-    if (savedTheme === 'light') {
-      themeToApply = 'light';
+    var savedTheme = localStorage.getItem('portal_theme') || 'system';
+    var themeToApply = 'light';
+    if (savedTheme === 'dark') {
+      themeToApply = 'dark';
     } else if (savedTheme === 'system') {
       themeToApply = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
@@ -18,6 +18,6 @@
     document.documentElement.setAttribute('lang', resolvedLang);
     document.documentElement.setAttribute('dir', resolvedLang === 'ar' ? 'rtl' : 'ltr');
   } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', 'light');
   }
 })();

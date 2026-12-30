@@ -1,160 +1,74 @@
-/* ============================================================================
-   Cybersecurity Awareness Portal — Cohesive Dual-Theme Design Tokens
-   - Dark Mode:  Obsidian Cyber Slate (default)
-   - Light Mode: Crisp Academic Daylight Slate (true high-contrast light UI)
-   - Every semantic state (danger, warning, success, info) defines paired
-     bg / border / text / strong tokens so contrast passes in BOTH modes.
-   ============================================================================ */
+/* Colour tokens matching ghaith2004-main structure system. */
 
 :root,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  /* Surfaces */
-  --bg-body: #060a12;
-  --bg-body-gradient:
-    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(56, 189, 248, 0.11), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(16, 185, 129, 0.08), transparent 52%),
-    #060a12;
-  --bg-surface: #0c1322;
-  --bg-surface-elevated: #121c30;
-  --bg-surface-hover: #18253e;
-  --bg-navbar: rgba(6, 10, 18, 0.86);
-  --bg-hero: linear-gradient(145deg, #07101f 0%, #0d1a30 52%, #071a1c 100%);
-  --bg-input: #080d18;
-  --bg-subtle: rgba(255, 255, 255, 0.04);
-
-  /* Brand & Accents */
-  --primary-color: #38bdf8;
-  --primary-hover: #0ea5e9;
-  --primary-glow: rgba(56, 189, 248, 0.24);
-  --secondary-color: #10b981;
-  --accent-color: #818cf8;
-
-  /* Semantic Palette */
-  --danger-color: #f87171;
-  --danger-bg: rgba(248, 113, 113, 0.12);
-  --danger-border: rgba(248, 113, 113, 0.36);
-  --danger-text: #fca5a5;
-  --danger-strong: #fecaca;
-
-  --warning-color: #fbbf24;
-  --warning-bg: rgba(245, 158, 11, 0.12);
-  --warning-border: rgba(245, 158, 11, 0.36);
-  --warning-text: #fcd34d;
-
-  --success-color: #34d399;
-  --success-bg: rgba(16, 185, 129, 0.12);
-  --success-border: rgba(16, 185, 129, 0.34);
-  --success-text: #6ee7b7;
-
-  --info-bg: rgba(56, 189, 248, 0.11);
-  --info-border: rgba(56, 189, 248, 0.30);
-  --info-text: #7dd3fc;
-
-  /* Typography */
-  --heading-color: #f8fafc;
-  --text-color: #e2e8f0;
-  --text-muted: #94a3b8;
-  --text-on-primary: #04101c;
-  --hero-title: #f8fafc;
-  --hero-desc: #cbd5e1;
-
-  /* Borders & Elevation */
-  --border-color: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(56, 189, 248, 0.38);
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.42);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.56);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.72);
-  --card-hover-shadow: 0 14px 32px rgba(0, 0, 0, 0.50);
-
-  /* Component Tokens */
-  --badge-bg: rgba(56, 189, 248, 0.12);
-  --badge-border: rgba(56, 189, 248, 0.28);
-  --owner-bg: linear-gradient(135deg, #f59e0b, #d97706);
-  --owner-text: #0b0f17;
-  --overlay-bg: rgba(2, 5, 12, 0.84);
-  --chat-self-bg: rgba(14, 165, 233, 0.18);
-  --chat-other-bg: #141e33;
-  --icon-chip-bg: rgba(56, 189, 248, 0.10);
-  --icon-chip-border: rgba(56, 189, 248, 0.24);
-  --code-bg: rgba(56, 189, 248, 0.14);
-  --code-border: rgba(56, 189, 248, 0.28);
-  --floating-btn-text: #04101c;
-}
-
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Crisp Academic Daylight Surfaces */
-  --bg-body: #f1f5f9;
-  --bg-body-gradient:
-    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(2, 132, 199, 0.08), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(5, 150, 105, 0.07), transparent 52%),
-    #f1f5f9;
+  --bg-body: #f6f7f9;
   --bg-surface: #ffffff;
-  --bg-surface-elevated: #f8fafc;
-  --bg-surface-hover: #eef2f7;
-  --bg-navbar: rgba(255, 255, 255, 0.90);
-  --bg-hero: linear-gradient(145deg, #f8fafc 0%, #e0f2fe 52%, #ecfdf5 100%);
+  --bg-surface-elevated: #f3f5f8;
+  --bg-surface-hover: #edf0f5;
   --bg-input: #ffffff;
-  --bg-subtle: rgba(15, 23, 42, 0.045);
+  --bg-feature: #10204a;
 
-  /* Accessible Brand & Accents */
-  --primary-color: #0284c7;
-  --primary-hover: #0369a1;
-  --primary-glow: rgba(2, 132, 199, 0.20);
-  --secondary-color: #059669;
-  --accent-color: #4f46e5;
+  --primary-color: #1f4bd8;
+  --primary-hover: #183cb0;
+  --primary-soft: #e9eefc;
+  --primary-ring: rgba(31, 75, 216, 0.22);
+  --secondary-color: #0a6b45;
 
-  /* Semantic Palette (WCAG AA+ on Light Backgrounds) */
-  --danger-color: #dc2626;
-  --danger-bg: rgba(220, 38, 38, 0.08);
-  --danger-border: rgba(220, 38, 38, 0.28);
-  --danger-text: #b91c1c;
-  --danger-strong: #991b1b;
+  --danger-color: #b3261e;
+  --danger-soft: #fdeceb;
+  --danger-line: #f0c1bd;
+  --warning-color: #855000;
+  --warning-soft: #fdf3dd;
+  --warning-line: #ead09a;
+  --success-color: #0a6b45;
+  --success-soft: #e6f5ed;
+  --success-line: #b1dcc6;
 
-  --warning-color: #d97706;
-  --warning-bg: rgba(217, 119, 6, 0.09);
-  --warning-border: rgba(217, 119, 6, 0.30);
-  --warning-text: #b45309;
-
-  --success-color: #059669;
-  --success-bg: rgba(5, 150, 105, 0.09);
-  --success-border: rgba(5, 150, 105, 0.28);
-  --success-text: #047857;
-
-  --info-bg: rgba(2, 132, 199, 0.08);
-  --info-border: rgba(2, 132, 199, 0.26);
-  --info-text: #0369a1;
-
-  /* Typography */
-  --heading-color: #0f172a;
-  --text-color: #1e293b;
-  --text-muted: #475569;
+  --heading-color: #12161f;
+  --text-color: #2b3240;
+  --text-muted: #5b6474;
   --text-on-primary: #ffffff;
-  --hero-title: #0f172a;
-  --hero-desc: #334155;
 
-  /* Borders & Soft Elevation */
-  --border-color: rgba(15, 23, 42, 0.11);
-  --border-strong: rgba(2, 132, 199, 0.42);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
-  --card-hover-shadow: 0 14px 28px rgba(15, 23, 42, 0.11);
+  --border-color: #e0e4ea;
+  --border-strong: #c3cad5;
+  --shadow-pop: 0 16px 40px rgba(18, 22, 31, 0.16);
+}
 
-  /* Component Tokens */
-  --badge-bg: rgba(2, 132, 199, 0.09);
-  --badge-border: rgba(2, 132, 199, 0.24);
-  --owner-bg: linear-gradient(135deg, #f59e0b, #d97706);
-  --owner-text: #ffffff;
-  --overlay-bg: rgba(15, 23, 42, 0.56);
-  --chat-self-bg: rgba(2, 132, 199, 0.12);
-  --chat-other-bg: #f1f5f9;
-  --icon-chip-bg: rgba(2, 132, 199, 0.09);
-  --icon-chip-border: rgba(2, 132, 199, 0.20);
-  --code-bg: rgba(2, 132, 199, 0.09);
-  --code-border: rgba(2, 132, 199, 0.22);
-  --floating-btn-text: #ffffff;
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-body: #101216;
+  --bg-surface: #171a20;
+  --bg-surface-elevated: #1e222a;
+  --bg-surface-hover: #262b35;
+  --bg-input: #12151a;
+  --bg-feature: #17264f;
+
+  --primary-color: #8fabff;
+  --primary-hover: #adc2ff;
+  --primary-soft: #1f2a4a;
+  --primary-ring: rgba(143, 171, 255, 0.28);
+  --secondary-color: #6fd3a4;
+
+  --danger-color: #ff9d95;
+  --danger-soft: #351c1c;
+  --danger-line: #663432;
+  --warning-color: #f0c26b;
+  --warning-soft: #30270f;
+  --warning-line: #5e4b1f;
+  --success-color: #6fd3a4;
+  --success-soft: #14291f;
+  --success-line: #2a5541;
+
+  --heading-color: #f3f5f8;
+  --text-color: #d3d8e0;
+  --text-muted: #9aa3b2;
+  --text-on-primary: #0d1530;
+
+  --border-color: #2a2f39;
+  --border-strong: #434b59;
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
 }

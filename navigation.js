@@ -2,20 +2,11 @@ window.PortalNavigation = (function () {
   var SECTIONS = ['password-analyzer', 'checklists', 'scams', 'community', 'link-xray', 'ai-assistant'];
   var currentTarget = 'hub';
 
-  function updateBackLabel() {
-    var currentLbl = document.getElementById('currentLocationLabel');
-    if (!currentLbl || currentTarget === 'hub') return;
-    var activeBtn = document.querySelector('.loc-tab-btn[data-loc-btn="' + currentTarget + '"]');
-    currentLbl.textContent = activeBtn ? activeBtn.textContent.trim() : currentTarget;
-  }
-
   function openLocation(loc) {
     var hub = document.getElementById('portal-entry-locations');
-    var backBar = document.getElementById('activeLocationBar');
     currentTarget = loc || 'hub';
 
     if (hub) hub.classList.toggle('portal-section-hidden', currentTarget !== 'hub');
-    if (backBar) backBar.classList.toggle('portal-section-hidden', currentTarget === 'hub');
 
     SECTIONS.forEach(function (secId) {
       var el = document.getElementById(secId);
@@ -23,14 +14,18 @@ window.PortalNavigation = (function () {
     });
 
     document.querySelectorAll('.loc-tab-btn').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-loc-btn') === currentTarget);
-    });
-    document.querySelectorAll('.nav-links a[data-loc-target]').forEach(function (a) {
-      a.classList.toggle('active', a.getAttribute('data-loc-target') === currentTarget);
+      var isActive = btn.getAttribute('data-loc-btn') === currentTarget;
+      btn.classList.toggle('active', isActive);
+      if (isActive) {
+        btn.setAttribute('aria-current', 'page');
+        btn.parentNode.scrollLeft += btn.getBoundingClientRect().left - btn.parentNode.getBoundingClientRect().left - 24;
+      } else {
+        btn.removeAttribute('aria-current');
+      }
     });
 
-    updateBackLabel();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.setAttribute('data-page', currentTarget);
+    window.scrollTo(0, 0);
   }
 
   function init() {
@@ -41,22 +36,14 @@ window.PortalNavigation = (function () {
     });
 
     document.querySelectorAll('[data-open-loc]').forEach(function (card) {
-      card.addEventListener('click', function () {
-        openLocation(card.getAttribute('data-open-loc'));
-      });
-    });
-
-    document.querySelectorAll('.nav-links a[data-loc-target]').forEach(function (a) {
-      a.addEventListener('click', function (e) {
+      card.addEventListener('click', function (e) {
         e.preventDefault();
-        openLocation(a.getAttribute('data-loc-target'));
+        openLocation(card.getAttribute('data-open-loc'));
+        var preset = card.getAttribute('data-run-preset');
+        var presetBtn = preset && document.querySelector('[data-lx-preset="' + preset + '"]');
+        if (presetBtn) presetBtn.click();
       });
     });
-
-    var backBtn = document.getElementById('backToHubBtn');
-    if (backBtn) backBtn.addEventListener('click', function () { openLocation('hub'); });
-
-    window.addEventListener('portal:langChanged', updateBackLabel);
 
     openLocation('hub');
   }
